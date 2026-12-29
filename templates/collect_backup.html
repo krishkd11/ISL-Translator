@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ISL Collector </title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous">
+// ─── DELETE DATASET ────────────────────────────────────────
+async function deleteDataset(scope){
+  let msg = '';
+  if      (scope==='sign') msg = `Delete ALL data for "${currentLabel}" in ${currentMode.toUpperCase()} mode?`;
+  else if (scope==='mode') msg = `Delete ALL ${currentMode.toUpperCase()} data? This cannot be undone.`;
+  else                     msg = `DELETE ALL DATA for ALL modes? This will reset everything!`;
+
+  if (!confirm(msg)) return;
+
+  try {
+    const body = scope==='all'
+      ? {}
+      : scope==='mode'
+        ? { mode: currentMode }
+        : { mode: currentMode, label: currentLabel };
+
+    const endpoint = scope==='sign' ? '/delete_label' : '/delete_real';
+    const r = await fetch(BACKEND + endpoint, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+    if (r.ok){
+      samplesCollected = {};
+      log(`🗑 Deleted: ${scope==='sign'?currentLabel:scope==='mode'?currentMode+' mode':'ALL DATA'}`, 'warn');
+      await loadStats();
+      updateProgress(); updateLabelList();
+    } else {
+      log(`❌ Delete failed: ${r.status}`, 'err');
+    }
+  } catch(e){
+    log(`❌ Delete error: ${e.message}`, 'err');
+  }
+}
+
+document.getElementById('del-current-btn').addEventListener('click', ()=> deleteDataset('sign'));
+document.getElementById('del-mode-btn').addEventListener('click',    ()=> deleteDataset('mode'));
+document.getElementById('del-all-btn').addEventListener('click',     ()=> deleteDataset('all'));
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous">
+// ─── DELETE DATASET ────────────────────────────────────────
+async function deleteDataset(scope){
+  let msg = '';
+  if      (scope==='sign') msg = `Delete ALL data for "${currentLabel}" in ${currentMode.toUpperCase()} mode?`;
+  else if (scope==='mode') msg = `Delete ALL ${currentMode.toUpperCase()} data? This cannot be undone.`;
+  else                     msg = `DELETE ALL DATA for ALL modes? This will reset everything!`;
+
+  if (!confirm(msg)) return;
+
+  try {
+    const body = scope==='all'
+      ? {}
+      : scope==='mode'
+        ? { mode: currentMode }
+        : { mode: currentMode, label: currentLabel };
+
+    const endpoint = scope==='sign' ? '/delete_label' : '/delete_real';
+    const r = await fetch(BACKEND + endpoint, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+    if (r.ok){
+      samplesCollected = {};
+      log(`🗑 Deleted: ${scope==='sign'?currentLabel:scope==='mode'?currentMode+' mode':'ALL DATA'}`, 'warn');
+      await loadStats();
+      updateProgress(); updateLabelList();
+    } else {
+      log(`❌ Delete failed: ${r.status}`, 'err');
+    }
+  } catch(e){
+    log(`❌ Delete error: ${e.message}`, 'err');
+  }
+}
+
+document.getElementById('del-current-btn').addEventListener('click', ()=> deleteDataset('sign'));
+document.getElementById('del-mode-btn').addEventListener('click',    ()=> deleteDataset('mode'));
+document.getElementById('del-all-btn').addEventListener('click',     ()=> deleteDataset('all'));
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous">
+// ─── DELETE DATASET ────────────────────────────────────────
+async function deleteDataset(scope){
+  let msg = '';
+  if      (scope==='sign') msg = `Delete ALL data for "${currentLabel}" in ${currentMode.toUpperCase()} mode?`;
+  else if (scope==='mode') msg = `Delete ALL ${currentMode.toUpperCase()} data? This cannot be undone.`;
+  else                     msg = `DELETE ALL DATA for ALL modes? This will reset everything!`;
+
+  if (!confirm(msg)) return;
+
+  try {
+    const body = scope==='all'
+      ? {}
+      : scope==='mode'
+        ? { mode: currentMode }
+        : { mode: currentMode, label: currentLabel };
+
+    const endpoint = scope==='sign' ? '/delete_label' : '/delete_real';
+    const r = await fetch(BACKEND + endpoint, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+    if (r.ok){
+      samplesCollected = {};
+      log(`🗑 Deleted: ${scope==='sign'?currentLabel:scope==='mode'?currentMode+' mode':'ALL DATA'}`, 'warn');
+      await loadStats();
+      updateProgress(); updateLabelList();
+    } else {
+      log(`❌ Delete failed: ${r.status}`, 'err');
+    }
+  } catch(e){
+    log(`❌ Delete error: ${e.message}`, 'err');
+  }
+}
+
+document.getElementById('del-current-btn').addEventListener('click', ()=> deleteDataset('sign'));
+document.getElementById('del-mode-btn').addEventListener('click',    ()=> deleteDataset('mode'));
+document.getElementById('del-all-btn').addEventListener('click',     ()=> deleteDataset('all'));
+
+</script>
+<style>
+:root{
+  --bg:#020818;--surface:rgba(6,18,50,0.9);--border:rgba(56,189,248,0.2);
+  --accent:#0ea5e9;--neon:#38bdf8;--green:#34d399;--red:#f43f5e;
+  --yellow:#fbbf24;--purple:#a78bfa;--text:#e2e8f0;--dim:#64748b;
+  --font-h:'Orbitron',monospace;--font-b:'Rajdhani',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-b);min-height:100vh;overflow-y:auto;}
+body::before{content:'';position:fixed;inset:0;z-index:-1;
+  background:radial-gradient(ellipse 70% 50% at 20% 20%,rgba(14,165,233,0.07),transparent 60%),#020818;}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px;}
+
+.navbar{padding:0.85rem 2rem;background:rgba(2,8,24,0.95);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.brand{font-family:var(--font-h);font-size:1rem;letter-spacing:3px;color:var(--neon);}
+.brand span{color:#fff;}
+.back-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;
+  border:1px solid var(--border);background:transparent;color:var(--dim);
+  font-size:0.8rem;cursor:pointer;text-decoration:none;transition:0.2s;}
+.back-btn:hover{border-color:var(--accent);color:var(--text);}
+
+.main{max-width:1300px;margin:0 auto;padding:1.5rem;
+  display:grid;grid-template-columns:1fr 360px;gap:1.5rem;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.4rem;}
+.section-title{font-family:var(--font-h);font-size:0.65rem;letter-spacing:4px;color:var(--neon);
+  display:flex;align-items:center;gap:8px;margin-bottom:1.2rem;}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* SIGN GUIDE */
+.sign-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 14px;
+  border-radius:20px;font-family:var(--font-h);font-size:0.62rem;letter-spacing:2px;margin-bottom:12px;}
+.hand-svg-wrap{width:110px;height:130px;}
+.hand-svg-wrap svg{width:100%;height:100%;}
+
+/* VIDEO MOTION HINT */
+
+/* CAMERA */
+.video-wrap{width:100%;aspect-ratio:4/3;position:relative;background:#000;
+  border-radius:12px;overflow:hidden;border:2px solid var(--border);}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:5;transform:scaleX(-1);}
+.hand-status{position:absolute;top:12px;left:12px;z-index:10;font-family:var(--font-h);
+  font-size:0.58rem;letter-spacing:2px;padding:5px 12px;border-radius:8px;background:rgba(0,0,0,0.8);transition:0.3s;}
+.hand-status.ok{color:var(--green);border:1px solid rgba(52,211,153,0.4);}
+.hand-status.warn{color:var(--yellow);border:1px solid rgba(251,191,36,0.4);}
+.hand-status.bad{color:var(--red);border:1px solid rgba(244,63,94,0.4);}
+.hands-count{position:absolute;top:12px;right:12px;z-index:10;font-family:var(--font-h);
+  font-size:0.58rem;letter-spacing:2px;padding:5px 12px;border-radius:8px;
+  background:rgba(0,0,0,0.8);border:1px solid var(--border);color:var(--neon);}
+
+/* RECORDING OVERLAY */
+.rec-overlay{position:absolute;inset:0;z-index:15;display:none;
+  background:rgba(244,63,94,0.08);border:3px solid var(--red);}
+.rec-overlay.active{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;}
+.rec-dot{width:16px;height:16px;border-radius:50%;background:var(--red);
+  animation:recPulse 0.6s infinite;}
+@keyframes recPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.3;transform:scale(0.8)}}
+.rec-label{font-family:var(--font-h);font-size:0.75rem;letter-spacing:3px;color:var(--red);}
+.rec-timer{font-family:var(--font-h);font-size:3rem;color:#fff;font-weight:700;}
+.rec-progress{width:80%;height:8px;background:rgba(255,255,255,0.2);border-radius:10px;overflow:hidden;}
+.rec-progress-fill{height:100%;background:var(--red);transition:width 0.1s;border-radius:10px;}
+.rec-frames{font-family:var(--font-h);font-size:0.6rem;color:rgba(255,255,255,0.6);letter-spacing:2px;}
+
+/* COUNTDOWN OVERLAY */
+.countdown-overlay{position:absolute;inset:0;z-index:16;display:none;
+  background:rgba(0,0,0,0.7);align-items:center;justify-content:center;flex-direction:column;gap:8px;}
+.countdown-overlay.active{display:flex;}
+.countdown-num{font-family:var(--font-h);font-size:6rem;color:var(--yellow);font-weight:900;
+  animation:countScale 0.9s ease;}
+@keyframes countScale{0%{transform:scale(1.5);opacity:0}100%{transform:scale(1);opacity:1}}
+.countdown-msg{font-family:var(--font-h);font-size:0.7rem;letter-spacing:4px;color:var(--dim);}
+
+.capture-flash{position:absolute;inset:0;background:rgba(255,255,255,0.3);
+  z-index:20;pointer-events:none;opacity:0;transition:opacity 0.08s;}
+.progress-wrap{height:7px;background:rgba(255,255,255,0.08);border-radius:10px;overflow:hidden;margin:8px 0;}
+.progress-fill{height:100%;border-radius:10px;transition:width 0.3s;}
+.progress-fill.image-mode{background:var(--green);}
+.progress-fill.video-mode{background:var(--red);}
+
+/* BUTTONS */
+.ctrl-label{font-size:0.7rem;color:var(--dim);margin-bottom:7px;letter-spacing:2px;}
+.mode-row{display:flex;gap:6px;margin-bottom:1rem;}
+.m-btn{flex:1;padding:9px 4px;border-radius:10px;border:1px solid var(--border);
+  background:transparent;color:var(--dim);font-family:var(--font-h);
+  font-size:0.55rem;letter-spacing:1px;cursor:pointer;transition:0.2s;}
+.m-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+.label-select{width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--border);
+  background:rgba(0,0,0,0.5);color:var(--text);font-size:1rem;outline:none;cursor:pointer;margin-bottom:1rem;}
+.label-select:focus{border-color:var(--accent);}
+
+/* IMAGE CAPTURE BUTTONS */
+.image-controls{display:flex;flex-direction:column;gap:0.8rem;}
+.capture-btn{width:100%;padding:16px;border-radius:13px;border:none;
+  font-family:var(--font-h);font-size:0.82rem;letter-spacing:3px;cursor:pointer;
+  transition:0.3s;display:flex;align-items:center;justify-content:center;gap:10px;
+  background:linear-gradient(135deg,var(--green),#059669);color:#fff;
+  box-shadow:0 6px 20px rgba(52,211,153,0.3);}
+.capture-btn:hover{transform:translateY(-2px);}
+.capture-btn:disabled{background:#1e293b;color:var(--dim);box-shadow:none;transform:none;cursor:not-allowed;}
+.auto-row{display:flex;gap:6px;}
+.auto-btn{flex:1;padding:8px 4px;border-radius:10px;border:1px solid var(--border);
+  background:transparent;color:var(--dim);font-family:var(--font-h);
+  font-size:0.52rem;letter-spacing:1px;cursor:pointer;transition:0.2s;}
+.auto-btn.active{background:#7c3aed;color:#fff;border-color:#7c3aed;}
+.auto-start-btn{width:100%;padding:12px;border-radius:12px;border:none;
+  font-family:var(--font-h);font-size:0.7rem;letter-spacing:2px;cursor:pointer;
+  background:linear-gradient(135deg,#7c3aed,var(--accent));color:#fff;
+  display:flex;align-items:center;justify-content:center;gap:8px;}
+.auto-start-btn:disabled{background:#1e293b;color:var(--dim);cursor:not-allowed;}
+
+/* VIDEO RECORD BUTTON */
+.video-controls{display:flex;flex-direction:column;gap:0.8rem;}
+.record-btn{width:100%;padding:20px;border-radius:13px;border:none;
+  font-family:var(--font-h);font-size:0.9rem;letter-spacing:3px;cursor:pointer;
+  transition:0.3s;display:flex;align-items:center;justify-content:center;gap:12px;
+  background:linear-gradient(135deg,#9f1239,var(--red));color:#fff;
+  box-shadow:0 6px 24px rgba(244,63,94,0.35);}
+.record-btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(244,63,94,0.45);}
+.record-btn:disabled{background:#1e293b;color:var(--dim);box-shadow:none;transform:none;cursor:not-allowed;}
+.record-btn.recording{background:linear-gradient(135deg,#1e293b,#334155);
+  border:2px solid var(--red);animation:recordPulse 0.8s infinite;}
+@keyframes recordPulse{0%,100%{box-shadow:0 0 0 0 rgba(244,63,94,0.4)}50%{box-shadow:0 0 0 12px rgba(244,63,94,0)}}
+.video-info-box{background:rgba(244,63,94,0.06);border:1px solid rgba(244,63,94,0.25);
+  border-radius:10px;padding:12px 14px;font-size:0.83rem;line-height:1.6;color:var(--dim);}
+.video-info-box strong{color:var(--text);}
+
+/* MODE INDICATOR */
+.mode-indicator{display:flex;align-items:center;gap:8px;padding:8px 14px;
+  border-radius:10px;font-family:var(--font-h);font-size:0.62rem;letter-spacing:2px;
+  margin-bottom:1rem;}
+.mode-indicator.image{background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.3);color:var(--green);}
+.mode-indicator.video{background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.3);color:var(--red);}
+
+/* STATS */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem;}
+.stat-box{background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:10px;
+  padding:10px;text-align:center;}
+.stat-num{font-family:var(--font-h);font-size:1.5rem;color:var(--neon);}
+.stat-label{font-size:0.66rem;color:var(--dim);letter-spacing:1px;}
+.label-list{display:flex;flex-direction:column;gap:5px;max-height:240px;overflow-y:auto;}
+.label-item{display:flex;align-items:center;gap:7px;padding:6px 10px;
+  border-radius:8px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);}
+.label-item.current{border-color:var(--neon);}
+.label-name{flex:1;font-weight:700;font-size:0.88rem;}
+.label-count{font-family:var(--font-h);font-size:0.72rem;color:var(--neon);}
+.label-bar-wrap{flex:2;height:4px;background:rgba(255,255,255,0.08);border-radius:10px;overflow:hidden;}
+.label-bar{height:100%;border-radius:10px;transition:width 0.4s;}
+.label-bar.img{background:var(--green);}
+.label-bar.vid{background:var(--red);}
+.hand-mini{font-size:0.52rem;padding:2px 5px;border-radius:6px;font-family:var(--font-h);}
+.hand-mini.one{background:rgba(56,189,248,0.15);color:var(--neon);}
+.hand-mini.two{background:rgba(251,191,36,0.15);color:var(--yellow);}
+.type-mini{font-size:0.5rem;padding:2px 5px;border-radius:6px;font-family:var(--font-h);}
+.type-mini.img{background:rgba(52,211,153,0.15);color:var(--green);}
+.type-mini.vid{background:rgba(244,63,94,0.15);color:var(--red);}
+.train-btn{width:100%;padding:13px;border-radius:12px;border:none;
+  font-family:var(--font-h);font-size:0.7rem;letter-spacing:2px;cursor:pointer;
+  background:linear-gradient(135deg,#7c3aed,var(--accent));color:#fff;
+  display:flex;align-items:center;justify-content:center;gap:8px;margin-top:1rem;}
+.train-btn:disabled{background:#1e293b;color:var(--dim);cursor:not-allowed;}
+.log-box{background:rgba(0,0,0,0.4);border:1px solid var(--border);border-radius:10px;
+  padding:10px;height:140px;overflow-y:auto;font-size:0.78rem;line-height:1.7;
+  font-family:monospace;margin-top:0.8rem;}
+.log-ok{color:var(--green);}.log-warn{color:var(--yellow);}.log-err{color:var(--red);}.log-info{color:var(--neon);}
+.cam-btn{width:100%;padding:11px;border-radius:10px;border:none;
+  font-family:var(--font-h);font-size:0.65rem;letter-spacing:2px;cursor:pointer;
+  background:linear-gradient(135deg,#1d4ed8,var(--accent));color:#fff;
+  display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:1rem;}
+.cam-btn.stop{background:linear-gradient(135deg,#9f1239,var(--red));}
+
+@media(max-width:960px){.main{grid-template-columns:1fr;}}
+
+/* ─── WORD MANAGER ─────── */
+.word-manager{background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:1rem;}
+.wm-title{font-family:var(--font-h);font-size:0.6rem;letter-spacing:3px;color:var(--neon);margin-bottom:0.8rem;
+  display:flex;align-items:center;gap:8px;}
+.wm-input-row{display:flex;gap:6px;margin-bottom:0.8rem;}
+.wm-input{flex:1;padding:9px 12px;border-radius:9px;border:1px solid var(--border);
+  background:rgba(0,0,0,0.5);color:var(--text);font-size:0.85rem;outline:none;}
+.wm-input:focus{border-color:var(--accent);}
+.wm-hand-toggle{display:flex;border-radius:9px;overflow:hidden;border:1px solid var(--border);flex:1;}
+.wm-hand-btn{padding:9px 10px;background:transparent;border:none;color:var(--dim);
+  font-family:var(--font-h);font-size:0.55rem;letter-spacing:1px;cursor:pointer;transition:0.2s;flex:1;text-align:center;}
+.wm-hand-btn.active{background:var(--accent);color:#fff;}
+.wm-add-btn{padding:9px 14px;border-radius:9px;border:none;
+  background:linear-gradient(135deg,#059669,var(--green));color:#fff;
+  font-family:var(--font-h);font-size:0.6rem;letter-spacing:1px;cursor:pointer;transition:0.2s;}
+.wm-add-btn:hover{opacity:0.85;}
+.wm-word-list{display:flex;flex-wrap:wrap;gap:5px;max-height:150px;overflow-y:auto;padding:4px 0;}
+.wm-chip{display:flex;align-items:center;gap:5px;padding:4px 10px 4px 12px;
+  border-radius:20px;font-size:0.78rem;font-weight:600;border:1px solid var(--border);
+  background:rgba(56,189,248,0.08);color:var(--neon);}
+.wm-chip.two-hand{background:rgba(167,139,250,0.1);border-color:rgba(167,139,250,0.4);color:var(--purple);}
+.wm-chip-del{background:none;border:none;color:var(--dim);cursor:pointer;
+  font-size:14px;padding:0;line-height:1;transition:0.2s;}
+.wm-chip-del:hover{color:var(--red);}
+.wm-empty{color:var(--dim);font-size:0.75rem;letter-spacing:1px;padding:8px 0;}
+.wm-clear-btn{margin-top:0.6rem;padding:6px 12px;border-radius:8px;border:1px solid rgba(244,63,94,0.3);
+  background:rgba(244,63,94,0.08);color:var(--red);font-family:var(--font-h);
+  font-size:0.52rem;letter-spacing:1px;cursor:pointer;transition:0.2s;}
+.wm-clear-btn:hover{background:rgba(244,63,94,0.18);}
+
+/* ─── DELETE BUTTONS ─────── */
+.del-row{display:flex;gap:6px;margin-bottom:0.8rem;}
+.del-btn{flex:1;padding:8px 6px;border-radius:9px;border:1px solid rgba(244,63,94,0.35);
+  background:rgba(244,63,94,0.07);color:var(--red);font-family:var(--font-h);
+  font-size:0.52rem;letter-spacing:1px;cursor:pointer;transition:0.2s;
+  display:flex;align-items:center;justify-content:center;gap:5px;}
+.del-btn:hover{background:rgba(244,63,94,0.18);border-color:rgba(244,63,94,0.6);}
+.del-btn.all{border-color:rgba(244,63,94,0.6);background:rgba(244,63,94,0.12);font-weight:700;}
+.del-btn.all:hover{background:rgba(244,63,94,0.25);}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="brand">ISL<span></span> — COLLECTOR</div>
+  <a href="/" class="back-btn">
+    <span class="material-icons-round" style="font-size:16px">arrow_back</span> Back to App
+  </a>
+</nav>
+
+<div class="main">
+
+  <!-- LEFT COLUMN -->
+  <div style="display:flex;flex-direction:column;gap:1rem;">
+
+    <!-- CAMERA -->
+    <div class="card">
+      <div class="section-title"><span class="material-icons-round" style="font-size:16px">videocam</span> CAMERA</div>
+      <div class="video-wrap">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+        <div class="hand-status bad" id="hand-status">NO HAND</div>
+        <div class="hands-count" id="hands-count">0 HANDS</div>
+
+        <!-- RECORDING OVERLAY (words) -->
+        <div class="rec-overlay" id="rec-overlay">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="rec-dot"></div>
+            <div class="rec-label">RECORDING</div>
+          </div>
+          <div class="rec-timer" id="rec-timer">5.0</div>
+          <div class="rec-progress"><div class="rec-progress-fill" id="rec-progress-fill" style="width:0%"></div></div>
+          <div class="rec-frames" id="rec-frames">0 FRAMES CAPTURED</div>
+        </div>
+
+        <!-- COUNTDOWN OVERLAY -->
+        <div class="countdown-overlay" id="countdown-overlay">
+          <div class="countdown-num" id="countdown-num">3</div>
+          <div class="countdown-msg">GET READY — SHOW YOUR SIGN</div>
+        </div>
+
+        <div class="capture-flash" id="flash"></div>
+      </div>
+
+      <!-- PROGRESS BAR -->
+      <div style="display:flex;justify-content:space-between;margin-top:8px">
+        <span style="font-size:0.78rem;color:var(--dim)" id="progress-label">Progress</span>
+        <span style="font-family:var(--font-h);font-size:0.78rem;color:var(--neon)" id="progress-text">0 / 100</span>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-fill image-mode" id="progress-fill" style="width:0%"></div>
+      </div>
+
+      <button class="cam-btn" id="cam-btn">
+        <span class="material-icons-round">videocam</span> START CAMERA
+      </button>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div style="display:flex;flex-direction:column;gap:1rem;">
+
+    <div class="card">
+      <div class="section-title"><span class="material-icons-round" style="font-size:16px">tune</span> COLLECTION</div>
+
+      <div class="ctrl-label">DETECTION MODE</div>
+      <div class="mode-row">
+        <button class="m-btn active" data-mode="alphabet">ALPHA<br><span style="font-size:0.45rem;color:var(--green)">📷 IMAGE</span></button>
+        <button class="m-btn" data-mode="number">NUM<br><span style="font-size:0.45rem;color:var(--green)">📷 IMAGE</span></button>
+        <button class="m-btn" data-mode="static_word">S-WORD<br><span style="font-size:0.45rem;color:var(--green)">📷 IMAGE</span></button>
+        <button class="m-btn" data-mode="word">WORD<br><span style="font-size:0.45rem;color:var(--red)">🎬 VIDEO</span></button>
+      </div>
+
+      <!-- MODE INDICATOR -->
+      <div class="mode-indicator image" id="mode-indicator">
+        <span class="material-icons-round" style="font-size:16px">photo_camera</span>
+        <span id="mode-indicator-text">IMAGE MODE — 100 photos per sign</span>
+      </div>
+
+      <!-- WORD MANAGER (shown only in word mode) -->
+      <div class="word-manager" id="word-manager" style="display:none;">
+        <div class="wm-title">
+          <span class="material-icons-round" style="font-size:14px">playlist_add</span>
+          WORD MANAGER
+        </div>
+        <div class="wm-input-row">
+          <input class="wm-input" id="wm-input" placeholder="Type a word e.g. Run, Jump..." maxlength="30">
+        </div>
+        <div class="wm-input-row">
+          <div class="wm-hand-toggle" style="flex:1;">
+            <button class="wm-hand-btn active" id="wm-1h" style="flex:1;text-align:center;">✋ 1 Hand</button>
+            <button class="wm-hand-btn" id="wm-2h" style="flex:1;text-align:center;">✋✋ 2 Hands</button>
+          </div>
+          <button class="wm-add-btn" id="wm-add-btn" style="min-width:80px;">+ ADD</button>
+        </div>
+        <div class="wm-word-list" id="wm-word-list">
+          <span class="wm-empty" id="wm-empty">No custom words yet. Add your first word above.</span>
+        </div>
+        <button class="wm-clear-btn" id="wm-clear-btn">🗑 CLEAR ALL WORDS</button>
+      </div>
+
+      <div class="ctrl-label">SELECT SIGN</div>
+      <select class="label-select" id="label-select"></select>
+
+      <!-- IMAGE CONTROLS (alpha/num) -->
+      <div class="image-controls" id="image-controls">
+        <button class="capture-btn" id="capture-btn" disabled>
+          <span class="material-icons-round">photo_camera</span> CAPTURE (SPACE)
+        </button>
+        <div class="ctrl-label">AUTO CAPTURE</div>
+        <div class="auto-row">
+          <button class="auto-btn" id="auto-off-btn">OFF</button>
+          <button class="auto-btn" id="auto-slow-btn">SLOW 1/s</button>
+          <button class="auto-btn active" id="auto-fast-btn">FAST 5/s</button>
+        </div>
+        <button class="auto-start-btn" id="auto-start-btn" disabled>
+          <span class="material-icons-round" id="auto-icon">play_arrow</span>
+          <span id="auto-label">START AUTO CAPTURE</span>
+        </button>
+      </div>
+
+      <!-- VIDEO CONTROLS (words) -->
+      <div class="video-controls" id="video-controls" style="display:none">
+        <div class="video-info-box">
+          <strong>How to record:</strong><br>
+          1. Get your hand(s) ready in front of camera<br>
+          2. Press RECORD → 3 second countdown<br>
+          3. Perform the sign for <strong>5 seconds</strong><br>
+          4. Recording stops automatically<br>
+          5. Repeat 20 times for best accuracy
+        </div>
+        <button class="record-btn" id="record-btn" disabled>
+          <span class="material-icons-round" id="rec-icon">fiber_manual_record</span>
+          <span id="rec-label">RECORD SIGN (5s)</span>
+        </button>
+        <div style="display:flex;gap:8px">
+          <button class="auto-start-btn" id="auto-record-btn" disabled style="flex:1">
+            <span class="material-icons-round" id="auto-rec-icon">repeat</span>
+            <span id="auto-rec-label">AUTO REPEAT (20x)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="card">
+      <div class="section-title"><span class="material-icons-round" style="font-size:16px">analytics</span> STATS</div>
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-num" id="stat-total">0</div><div class="stat-label">SAMPLES</div></div>
+        <div class="stat-box"><div class="stat-num" id="stat-done">0</div><div class="stat-label">DONE</div></div>
+      </div>
+      <div class="label-list" id="label-list"></div>
+
+      <div style="font-family:var(--font-h);font-size:0.55rem;letter-spacing:2px;color:var(--red);margin-bottom:6px;margin-top:4px;">
+        🗑 DELETE DATASET
+      </div>
+      <div class="del-row">
+        <button class="del-btn" id="del-current-btn">
+          <span class="material-icons-round" style="font-size:14px">delete</span> CURRENT SIGN
+        </button>
+        <button class="del-btn" id="del-mode-btn">
+          <span class="material-icons-round" style="font-size:14px">delete_sweep</span> THIS MODE
+        </button>
+      </div>
+      <button class="del-btn all" id="del-all-btn" style="width:100%;margin-bottom:0.8rem;">
+        <span class="material-icons-round" style="font-size:14px">delete_forever</span> DELETE ALL DATA (RESET EVERYTHING)
+      </button>
+
+      <button class="train-btn" id="train-btn" disabled>
+        <span class="material-icons-round">model_training</span> TRAIN MODEL NOW
+      </button>
+      <div class="log-box" id="log-box">
+        <span class="log-info">Select mode → select sign → start camera → collect.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BACKEND = 'http://127.0.0.1:5000';
+
+// ─────────────────────────────────────────────
+// SIGN DATABASE
+// ─────────────────────────────────────────────
+const SIGN_DB = {
+  // ── ONE HAND WORDS ───────────────────────────────────────────
+  "Hello":     {hands:1,right:[1,1,1,1,1],instruction:"<strong>Right hand:</strong> Open palm, all 5 fingers extended. Wave side to side at head height."},
+  "Yes":       {hands:1,right:[0,0,0,0,0],instruction:"<strong>Right hand:</strong> Make a fist. Nod the fist up and down like nodding yes."},
+  "No":        {hands:1,right:[0,1,1,0,0],instruction:"<strong>Right hand:</strong> Index+Middle extended. Tap them together like scissors opening and closing."},
+  "Help":      {hands:1,right:[1,0,0,0,0],instruction:"<strong>Right hand:</strong> Thumbs up fist. Place on left open palm and lift both upward together."},
+  "Good":      {hands:1,right:[1,1,0,0,0],instruction:"<strong>Right hand:</strong> Thumb+Index extended. Touch fingers to chin then move forward."},
+  "Bad":       {hands:1,right:[0,0,0,1,1],instruction:"<strong>Right hand:</strong> Ring+Pinky extended. Touch back of fingers to chin, flick outward."},
+  "Thank You": {hands:1,right:[0.5,1,1,1,1],instruction:"<strong>Right hand:</strong> Flat open hand near mouth/chin. Move forward and downward gracefully."},
+  "Sorry":     {hands:1,right:[0,0,0,0,0],instruction:"<strong>Right hand:</strong> Closed fist on chest. Rotate in a circle over the heart."},
+  "Please":    {hands:1,right:[1,1,1,1,1],instruction:"<strong>Right hand:</strong> Flat open hand on chest. Rub in a clockwise circle."},
+  "Wait":      {hands:1,right:[1,1,0,1,0],instruction:"<strong>Right hand:</strong> Thumb+Index+Ring extended. Hold up and wiggle fingers slightly."},
+  "Water":     {hands:1,right:[0,1,1,1,0],instruction:"<strong>Right hand:</strong> W shape — Index+Middle+Ring extended. Tap chin twice."},
+  "Food":      {hands:1,right:[0.5,0.5,0,0,0],instruction:"<strong>Right hand:</strong> Pinched thumb+index. Bring to mouth as if eating."},
+  "Eat":       {hands:1,right:[0.5,0.5,0.5,0,0],instruction:"<strong>Right hand:</strong> Three-finger pinch. Bring to mouth repeatedly."},
+  "Drink":     {hands:1,right:[1,0,0,0,1],instruction:"<strong>Right hand:</strong> C shape (curved). Tilt up toward mouth as if drinking."},
+  "Sick":      {hands:1,right:[0,0,0.5,0,0],instruction:"<strong>Right hand:</strong> Middle finger bent. Touch forehead then stomach with middle finger."},
+  "Mother":    {hands:1,right:[1,1,0,0,1],instruction:"<strong>Right hand:</strong> Thumb+Index+Pinky (open). Tap thumb on chin twice."},
+  "Father":    {hands:1,right:[1,0,0,1,0],instruction:"<strong>Right hand:</strong> Thumb+Ring extended. Tap thumb on forehead twice."},
+  "Medicine":  {hands:1,right:[1,0,1,0,0],instruction:"<strong>Right hand:</strong> Thumb+Middle extended. Rub middle finger in circle on left palm."},
+  "Toilet":    {hands:1,right:[0,0,0,0,0],instruction:"<strong>Right hand:</strong> T shape — thumb between index+middle. Shake side to side."},
+  "Call":      {hands:1,right:[1,0,0,0,1],instruction:"<strong>Right hand:</strong> Phone shape — thumb+pinky extended. Hold to ear."},
+  "Police":    {hands:1,right:[0,1,0,1,0],instruction:"<strong>Right hand:</strong> P shape — index+ring. Tap on chest like a badge."},
+  "Pain":      {hands:1,right:[0,1,1,0,1],instruction:"<strong>Right hand:</strong> Index+Middle+Pinky. Point both index fingers at each other and twist inward."},
+  "Who":       {hands:1,right:[0,1,0,1,1],instruction:"<strong>Right hand:</strong> Index+Ring+Pinky. Circle index finger around lips."},
+  "Understand":{hands:2,right:[0,1,0,0,0],left:[0,0,0,0,0],instruction:"<strong>Right hand:</strong> Index finger at temple/forehead. <strong>Left hand:</strong> Closed fist. Flick right index finger up from fist position."},
+  "I Love You":{hands:2,right:[1,1,0,0,1],left:[0,0,0,0,0],instruction:"<strong>Right hand:</strong> Thumb+Index+Pinky extended (ILY sign). Hold up facing outward toward the person."},
+  "Sister":    {hands:2,right:[0,1,0,0,1],left:[0,1,0,0,1],instruction:"<strong>Both hands:</strong> Index+Pinky extended (L shape). Link right index over left index, then pull apart sideways."},
+  "Brother":   {hands:2,right:[0,0,1,0,1],left:[0,0,1,0,1],instruction:"<strong>Both hands:</strong> Middle+Pinky extended. Link at middle knuckles then pull apart."},
+
+  // ── UPDATED TWO-HAND WORDS ───────────────────────────────────
+  "More":      {hands:2,right:[0.5,0.5,0.5,0.5,0.5],left:[0.5,0.5,0.5,0.5,0.5],
+                instruction:"<strong>Both hands:</strong> Pinch all fingertips to thumb (O shape). Bring both pinched hands together and tap repeatedly at center."},
+  "Finished":  {hands:2,right:[1,1,1,1,1],left:[1,1,1,1,1],
+                instruction:"<strong>Both hands:</strong> Open palms facing your body. Rotate both wrists outward simultaneously — like shaking water off hands."},
+  "Again":     {hands:2,right:[0,1,1,0,0],left:[1,1,1,1,1],
+                instruction:"<strong>Left hand:</strong> Flat open palm facing up. <strong>Right hand:</strong> Curl index+middle, arc the bent fingers down to tap left palm."},
+  "Baby":      {hands:2,right:[1,1,1,1,1],left:[1,1,1,1,1],
+                instruction:"<strong>Both hands:</strong> Flat open, one arm on top of the other like cradling. Rock both arms side to side like holding a baby."},
+  "Friend":    {hands:2,right:[0,1,1,1,0],left:[0,1,1,1,0],
+                instruction:"<strong>Both hands:</strong> Index+Middle+Ring extended. Hook right index finger over left index finger, then swap — left hooks over right."},
+  "Family":    {hands:2,right:[1,0,1,0,1],left:[1,1,0,1,0],
+                instruction:"<strong>Both hands:</strong> Make F shapes (thumb+index circle, other fingers up). Start with fingertips touching, circle both hands outward and around to meet again."},
+  "Person":    {hands:2,right:[0,1,1,0,0],left:[0,1,1,0,0],
+                instruction:"<strong>Both hands:</strong> Index+Middle extended (P shape). Hold both hands parallel facing down, move downward together along sides of body."},
+  "Sleep":     {hands:2,right:[1,1,1,1,1],left:[1,1,1,1,1],
+                instruction:"<strong>Both hands:</strong> Open palms facing each other at head level. Bring both hands together toward one cheek and tilt head — like sleeping on a pillow."},
+  "Tired":     {hands:2,right:[0,0,0,0,0],left:[0,0,0,0,0],
+                instruction:"<strong>Both hands:</strong> Bent fingers, fingertips on chest. Drop both hands downward simultaneously — like energy draining away."},
+  "Home":      {hands:2,right:[0.5,0.5,0.5,0.5,0.5],left:[1,1,1,1,1],
+                instruction:"<strong>Right hand:</strong> Pinched O shape at cheek. <strong>Left hand:</strong> Flat open palm. Touch right O to cheek then move to touch left flat palm (eat+sleep = home)."},
+  "Stop":      {hands:2,right:[0,1,1,1,1],left:[1,1,1,1,1],
+                instruction:"<strong>Left hand:</strong> Flat open palm facing right. <strong>Right hand:</strong> Four fingers extended. Chop right hand down sharply onto left palm."},
+  "Danger":    {hands:2,right:[0,0,0,0,0],left:[1,1,1,1,1],
+                instruction:"<strong>Left hand:</strong> Flat open palm facing down. <strong>Right hand:</strong> Closed fist. Knock right fist upward against back of left hand repeatedly."},
+  "Fire":      {hands:2,right:[0,0,1,1,1],left:[0,0,1,1,1],
+                instruction:"<strong>Both hands:</strong> Middle+Ring+Pinky extended. Hold both hands at waist level and wiggle all fingers upward alternately — like rising flames."},
+  "Come":      {hands:2,right:[0,1,0,0,0],left:[0,1,0,0,0],
+                instruction:"<strong>Both hands:</strong> Index fingers extended pointing forward. Curl both index fingers inward toward yourself simultaneously."},
+  "Where":     {hands:2,right:[0,1,0,0,0],left:[1,1,1,1,1],
+                instruction:"<strong>Left hand:</strong> Flat open palm facing up. <strong>Right hand:</strong> Index finger pointing. Move right index finger side to side over left palm with questioning expression."},
+  "What":      {hands:2,right:[0,1,0,0,0],left:[1,1,1,1,1],
+                instruction:"<strong>Left hand:</strong> Flat open palm facing up. <strong>Right hand:</strong> Index finger. Drag right index finger downward across left open palm once."},
+  "When":      {hands:2,right:[0,1,0,0,0],left:[0,1,0,0,0],
+                instruction:"<strong>Both hands:</strong> Index fingers extended pointing up. Circle right index finger around left index fingertip, then tap on top."},
+  "Which":     {hands:2,right:[1,0,0,0,0],left:[1,0,0,0,0],
+                instruction:"<strong>Both hands:</strong> Thumbs up (A shape). Alternate moving both hands up and down — right goes up as left goes down, back and forth."},
+  "Why":       {hands:2,right:[0,1,1,1,1],left:[1,1,1,1,1],
+                instruction:"<strong>Left hand:</strong> Flat open palm facing you. <strong>Right hand:</strong> Four fingers bent. Touch right fingertips to forehead then move outward, bending middle finger down."},
+
+  // ── EXISTING TWO-HAND (unchanged) ───────────────────────────
+  "I Love You":{hands:2,right:[1,1,0,0,1],left:[0,0,0,0,0],instruction:"<strong>Right hand:</strong> Thumb+Index+Pinky (ILY sign). Hold up facing outward toward the person."},
+  "Understand":{hands:2,right:[0,1,0,0,0],left:[0,0,0,0,0],instruction:"<strong>Right hand:</strong> Index finger at temple. Flick index up from fist — like a lightbulb moment."},
+  "Sister":    {hands:2,right:[0,1,0,0,1],left:[0,1,0,0,1],instruction:"<strong>Both hands:</strong> Index+Pinky. Link right index over left index, then pull apart sideways."},
+  "Brother":   {hands:2,right:[0,0,1,0,1],left:[0,0,1,0,1],instruction:"<strong>Both hands:</strong> Middle+Pinky. Link at middle knuckles then pull apart."},
+
+  // ── ONE HAND — REMAINING WORDS ──────────────────────────────
+  "Pain":      {hands:1,right:[0,1,1,0,1],instruction:"<strong>Both index fingers:</strong> Point at each other and twist inward toward the area of pain."},
+  "Medicine":  {hands:1,right:[1,0,1,0,0],instruction:"<strong>Right hand:</strong> Middle finger extended. Rub in circle on left open palm."},
+  "Toilet":    {hands:1,right:[0,0,0,0,0],instruction:"<strong>Right hand:</strong> T shape — thumb tucked between index+middle. Shake side to side."},
+  "Call":      {hands:1,right:[1,0,0,0,1],instruction:"<strong>Right hand:</strong> Phone shape — thumb+pinky. Hold to ear."},
+  "Police":    {hands:1,right:[0,1,0,1,0],instruction:"<strong>Right hand:</strong> P shape. Tap on chest like a badge."},
+  "Who":       {hands:1,right:[0,1,0,1,1],instruction:"<strong>Right hand:</strong> Index+Ring+Pinky. Circle index finger around lips."},
+  "Wait":      {hands:1,right:[1,1,0,1,0],instruction:"<strong>Right hand:</strong> Thumb+Index+Ring. Hold up and wiggle fingers."},
+  "Water":     {hands:1,right:[0,1,1,1,0],instruction:"<strong>Right hand:</strong> W shape — Index+Middle+Ring. Tap chin twice."},
+  "Food":      {hands:1,right:[0.5,0.5,0,0,0],instruction:"<strong>Right hand:</strong> Pinched thumb+index. Bring to mouth."},
+  "Eat":       {hands:1,right:[0.5,0.5,0.5,0,0],instruction:"<strong>Right hand:</strong> Three-finger pinch. Bring to mouth repeatedly."},
+  "Drink":     {hands:1,right:[1,0,0,0,1],instruction:"<strong>Right hand:</strong> C shape. Tilt up toward mouth."},
+  "Sick":      {hands:1,right:[0,0,0.5,0,0],instruction:"<strong>Right hand:</strong> Middle finger bent. Touch forehead then stomach."},
+  "Mother":    {hands:1,right:[1,1,0,0,1],instruction:"<strong>Right hand:</strong> Thumb+Index+Pinky. Tap thumb on chin twice."},
+  "Father":    {hands:1,right:[1,0,0,1,0],instruction:"<strong>Right hand:</strong> Thumb+Ring. Tap thumb on forehead twice."},
+ "A":{hands:2,right:[0,0,0,0,0],instruction:"<strong>Fist</strong> with thumb on side."},
+  "B":{hands:2,right:[1,1,1,1,1],instruction:"<strong>All fingers</strong> straight up, thumb folded."},
+  "C":{hands:1,right:[0.5,0.5,0.5,0.5,0.5],instruction:"<strong>Curved</strong> like holding a ball."},
+  "D":{hands:2,right:[0,1,0,0,0],instruction:"<strong>Index only</strong> up, others curled."},
+  "E":{hands:2,right:[0.2,0.2,0.2,0.2,0.2],instruction:"<strong>All fingers</strong> slightly curled."},
+  "F":{hands:2,right:[0,0,1,1,1],instruction:"<strong>Middle+Ring+Pinky</strong> up, index+thumb touch."},
+  "G":{hands:2,right:[1,1,0,0,0],instruction:"<strong>Thumb+Index</strong> pointing sideways."},
+  "H":{hands:2,right:[0,1,1,0,0],instruction:"<strong>Index+Middle</strong> pointing sideways."},
+  "I":{hands:1,right:[0,0,0,0,1],instruction:"<strong>Pinky only</strong> extended up."},
+  "J":{hands:2,right:[0,0,0,0,1],instruction:"<strong>Pinky only</strong> — trace J in air."},
+  "K":{hands:2,right:[1,1,1,0,0],instruction:"<strong>Thumb+Index+Middle</strong> up."},
+  "L":{hands:1,right:[1,1,0,0,0],instruction:"<strong>L shape</strong> — Thumb+Index."},
+  "M":{hands:2,right:[0,0,0,0,0],instruction:"<strong>Three fingers</strong> over thumb."},
+  "N":{hands:2,right:[0,0,0,0,0],instruction:"<strong>Two fingers</strong> over thumb."},
+  "O":{hands:1,right:[0.5,0.5,0.5,0.5,0.5],instruction:"<strong>O shape</strong> — all fingertips touch thumb."},
+  "P":{hands:2,right:[1,1,1,0,0],instruction:"<strong>K shape</strong> pointing downward."},
+  "Q":{hands:2,right:[1,1,0,0,0],instruction:"<strong>G shape</strong> pointing downward."},
+  "R":{hands:2,right:[0,1,1,0,0],instruction:"<strong>Index+Middle</strong> crossed."},
+  "S":{hands:2,right:[0,0,0,0,0],instruction:"<strong>Fist</strong> with thumb over fingers."},
+  "T":{hands:2,right:[0,0,0,0,0],instruction:"<strong>Thumb</strong> between index and middle."},
+  "U":{hands:1,right:[0,1,1,0,0],instruction:"<strong>Index+Middle</strong> together pointing up."},
+  "V":{hands:1,right:[0,1,1,0,0],instruction:"<strong>V shape</strong> — index+middle spread."},
+  "W":{hands:2,right:[0,1,1,1,0],instruction:"<strong>W shape</strong> — three fingers spread."},
+  "X":{hands:2,right:[0,1,0,0,0],instruction:"<strong>Index</strong> hooked/bent."},
+  "Y":{hands:2,right:[1,0,0,0,1],instruction:"<strong>Thumb+Pinky</strong> — shaka sign."},
+  "Z":{hands:2,right:[0,1,0,0,0],instruction:"<strong>Index</strong> traces Z in air."},
+  "0":{hands:1,right:[0,0,0,0,0],instruction:"<strong>O shape</strong>."},
+  "1":{hands:1,right:[0,1,0,0,0],instruction:"<strong>Index only</strong> up."},
+  "2":{hands:1,right:[0,1,1,0,0],instruction:"<strong>Index+Middle</strong> up."},
+  "3":{hands:1,right:[0,1,1,1,0],instruction:"<strong>Index+Middle+Ring</strong> up."},
+  "4":{hands:1,right:[0,1,1,1,1],instruction:"<strong>Four fingers</strong> up."},
+  "5":{hands:1,right:[1,1,1,1,1],instruction:"<strong>All five</strong> fingers open."},
+  "6":{hands:1,right:[1,1,0,0,0],instruction:"<strong>Thumb+Index</strong> — pinky touches thumb."},
+  "7":{hands:1,right:[1,1,1,0,0],instruction:"<strong>Thumb+Index+Middle</strong>."},
+  "8":{hands:1,right:[1,1,1,1,0],instruction:"<strong>Four fingers+thumb</strong>."},
+  "9":{hands:1,right:[1,0,1,1,1],instruction:"<strong>All except index</strong> extended."},
+};
+
+const LABELS = {
+  alphabet:'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
+  number:'0123456789'.split(''),
+  word:[],  // populated dynamically by Word Manager
+  static_word:[]
+};
+
+// ── Custom word hands map (word → 1 or 2) ──────────────────
+let customWordHands = {};
+
+// ── Load saved words from localStorage ─────────────────────
+function loadCustomWords(){
+  try {
+    const saved = localStorage.getItem('isl_custom_words');
+    if (saved){
+      const obj = JSON.parse(saved);
+      LABELS.word = obj.words || [];
+      LABELS.static_word = obj.static_words || [];
+      customWordHands = obj.hands || {};
+    }
+  } catch(e){}
+}
+
+function saveCustomWords(){
+  try {
+    localStorage.setItem('isl_custom_words', JSON.stringify({
+      words: LABELS.word,
+      static_words: LABELS.static_word,
+      hands: customWordHands
+    }));
+  } catch(e){}
+}
+
+loadCustomWords();
+
+// Mode config
+const MODE_CONFIG = {
+  alphabet: { type:'image', target:1200, label:'IMAGE MODE — 200 photos per sign' },
+  number:   { type:'image', target:400, label:'IMAGE MODE — 200 photos per sign' },
+  static_word: { type:'image', target:400, label:'IMAGE MODE — 200 photos per static word' },
+  word:     { type:'video', target:20,  label:'VIDEO MODE — 20 recordings × 5s per sign' }
+};
+
+let currentMode='alphabet', currentLabel='', isCameraOn=false;
+let isAutoCapture=false, autoInterval=null, autoSpeed=200;
+let isRecording=false, isCountdown=false, isAutoRecord=false, autoRecordCount=0;
+let autoRecordTarget=20, autoRecordRemaining=0;
+let handDetected=false, numHandsDetected=0;
+let samplesCollected={};
+let lastLandmarks=null;
+let videoFrameBuffer=[];  // stores landmark frames during recording
+let recordingTimer=null, recordStartTime=0;
+
+const VIDEO_DURATION = 5000; // 5 seconds
+const COUNTDOWN_SECS = 3;
+
+// DOM
+const videoEl   = document.getElementById('video');
+const canvasEl  = document.getElementById('canvas');
+const ctx       = canvasEl.getContext('2d');
+const camBtn    = document.getElementById('cam-btn');
+const labelSel  = document.getElementById('label-select');
+const logBox    = document.getElementById('log-box');
+const progressFill=document.getElementById('progress-fill');
+const progressText=document.getElementById('progress-text');
+const handStatus= document.getElementById('hand-status');
+const handsCount= document.getElementById('hands-count');
+const flash     = document.getElementById('flash');
+const recOverlay= document.getElementById('rec-overlay');
+const cntOverlay= document.getElementById('countdown-overlay');
+
+function log(msg,type='info'){
+  const s=document.createElement('span');
+  s.className=`log-${type}`;
+  s.textContent=`[${new Date().toLocaleTimeString()}] ${msg}\n`;
+  logBox.appendChild(s); logBox.scrollTop=logBox.scrollHeight;
+}
+
+// ─── SVG HAND ────────────────────────────────
+function buildHandSVG(fingers,label,mirror=false){
+  const [th,i,m,r,p]=fingers.map(v=>v>0.4);
+  const bases=mirror?[[105,85],[95,80],[80,78],[65,78],[50,82]]:[[15,85],[25,80],[40,78],[55,78],[70,82]];
+  const cols=['#38bdf8','#34d399','#a78bfa','#fbbf24','#f87171'];
+  let svg=`<svg viewBox="0 0 120 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="20" y="90" width="80" height="50" rx="10" fill="#1e3a5f" stroke="${label==='RIGHT'?'#38bdf8':'#a78bfa'}" stroke-width="1.5"/>`;
+  [th,i,m,r,p].forEach((ext,idx)=>{
+    const [bx,by]=bases[idx];
+    const color=ext?cols[idx]:'#334155'; const op=ext?'1':'0.4';
+    const w=idx===0?12:14; const h=ext?50:15;
+    svg+=`<rect x="${bx-w/2}" y="${by-h}" width="${w}" height="${h}" rx="6" fill="${color}" opacity="${op}"/>`;
+    svg+=`<circle cx="${bx}" cy="${by}" r="4" fill="${ext?'#64748b':'#1e293b'}" opacity="0.8"/>`;
+  });
+  svg+=`<rect x="30" y="138" width="60" height="20" rx="5" fill="#0f2035"/>
+    <text x="60" y="155" text-anchor="middle" font-family="Orbitron,monospace" font-size="8"
+      fill="${label==='RIGHT'?'#38bdf8':'#a78bfa'}" letter-spacing="1">${label}</text></svg>`;
+  return svg;
+}
+
+// ─── SIGN GUIDE ───────────────────────────────
+function updateSignGuide(label){}
+
+
+// ─── LABEL LIST ───────────────────────────────
+function updateLabelList(){
+  const cfg=MODE_CONFIG[currentMode];
+  const target=cfg.target;
+  const isVid=cfg.type==='video';
+  const labels=LABELS[currentMode];
+  const listEl=document.getElementById('label-list');
+  let total=0,done=0;
+  listEl.innerHTML=labels.map(label=>{
+    const count=samplesCollected[label]||0; total+=count;
+    const isDone=count>=target; if(isDone) done++;
+    const pct=Math.min(count/target*100,100);
+    const hands=customWordHands[label] || (SIGN_DB[label]?.hands) || 1;
+    return `
+      <div class="label-item ${label===currentLabel?'current':''}">
+        <span class="label-name" style="color:${isDone?'var(--green)':'var(--text)'}">${label}</span>
+        <span class="hand-mini ${hands===2?'two':'one'}">${hands}✋</span>
+        <span class="type-mini ${isVid?'vid':'img'}">${isVid?'VID':'IMG'}</span>
+        <div class="label-bar-wrap"><div class="label-bar ${isVid?'vid':'img'}" style="width:${pct}%"></div></div>
+        <span class="label-count">${count}</span>
+        ${isDone?'<span class="material-icons-round" style="font-size:14px;color:var(--green)">check_circle</span>':''}
+      </div>`;
+  }).join('');
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-done').textContent=done;
+  document.getElementById('train-btn').disabled=total<5;
+}
+
+function updateProgress(){
+  const cfg=MODE_CONFIG[currentMode];
+  const count=samplesCollected[currentLabel]||0;
+  const target=cfg.target;
+  progressFill.style.width=`${Math.min(count/target*100,100)}%`;
+  progressFill.className=`progress-fill ${cfg.type==='video'?'video-mode':'image-mode'}`;
+  progressText.textContent=`${count} / ${target}`;
+  document.getElementById('progress-label').textContent=
+    `${currentLabel} — ${cfg.type==='video'?'Recordings':'Photos'}`;
+}
+
+// ─── WORD MANAGER ─────────────────────────────
+let wmHandChoice = 1;
+
+document.getElementById('wm-1h').addEventListener('click',()=>{
+  wmHandChoice = 1;
+  document.getElementById('wm-1h').classList.add('active');
+  document.getElementById('wm-2h').classList.remove('active');
+  
+  // Only change the current word if the text box is EMPTY
+  const isTypingNewWord = document.getElementById('wm-input').value.trim().length > 0;
+  if (!isTypingNewWord) {
+    customWordHands[currentLabel] = 1; 
+    saveCustomWords();
+    renderWordChips(); // Instantly update the blue chips
+    updateLabelList(); // Instantly update the stats panel
+    log(`Changed ${currentLabel} to 1 Hand`, 'info');
+  }
+});
+
+document.getElementById('wm-2h').addEventListener('click',()=>{
+  wmHandChoice = 2;
+  document.getElementById('wm-2h').classList.add('active');
+  document.getElementById('wm-1h').classList.remove('active');
+  
+  // Only change the current word if the text box is EMPTY
+  const isTypingNewWord = document.getElementById('wm-input').value.trim().length > 0;
+  if (!isTypingNewWord) {
+    customWordHands[currentLabel] = 2; 
+    saveCustomWords();
+    renderWordChips(); // Instantly update the blue chips
+    updateLabelList(); // Instantly update the stats panel
+    log(`Changed ${currentLabel} to 2 Hands`, 'info');
+  }
+});
+// 1. UPDATE CHIP RENDERING
+function renderWordChips(){
+  const list = document.getElementById('wm-word-list');
+  list.innerHTML = '';
+  
+  // Read from the active mode's list dynamically
+  const currentList = LABELS[currentMode] || [];
+
+  if (currentList.length === 0){
+    list.innerHTML = `<span class="wm-empty" id="wm-empty">No custom words yet for ${currentMode.toUpperCase()}.</span>`;
+    return;
+  }
+
+  currentList.forEach(word => {
+    const hands = customWordHands[word] || 1;
+    const chip = document.createElement('div');
+    chip.className = `wm-chip ${hands===2?'two-hand':''}`;
+    chip.innerHTML = `
+      <span>${word}</span>
+      <span style="font-size:0.6rem;opacity:0.6">${hands===2?'✋✋':'✋'}</span>
+      <button class="wm-chip-del" title="Remove ${word}">✕</button>`;
+    
+    chip.querySelector('.wm-chip-del').addEventListener('click',()=>{
+      removeCustomWord(word);
+    });
+    list.appendChild(chip);
+  });
+}
+
+// 2. UPDATE ADD FUNCTION
+function addCustomWord(){
+  const input = document.getElementById('wm-input');
+  const word  = input.value.trim();
+  if (!word){ log('Type a word first','warn'); return; }
+  
+  // Check the active mode's list
+  if (LABELS[currentMode].includes(word)){ log(`"${word}" already exists in ${currentMode.toUpperCase()}`,'warn'); return; }
+  
+  LABELS[currentMode].push(word);
+  customWordHands[word] = wmHandChoice;
+  saveCustomWords();
+  input.value = '';
+  renderWordChips();
+  populateLabels(currentMode);
+  
+  const sel = document.getElementById('label-select');
+  sel.value = word;
+  currentLabel = word;
+  updateSignGuide(word);
+  updateProgress(); updateLabelList();
+  log(`✅ Added "${word}" to ${currentMode.toUpperCase()}`, 'ok');
+}
+
+// 3. UPDATE REMOVE FUNCTION
+function removeCustomWord(word){
+  // Remove only from the active mode's list
+  LABELS[currentMode] = LABELS[currentMode].filter(w => w !== word);
+  saveCustomWords();
+  renderWordChips();
+  populateLabels(currentMode);
+  log(`🗑 Removed "${word}" from ${currentMode.toUpperCase()}`, 'info');
+}
+document.getElementById('wm-add-btn').addEventListener('click', addCustomWord);
+document.getElementById('wm-input').addEventListener('keydown', e=>{
+  if (e.key==='Enter') addCustomWord();
+});
+document.getElementById('wm-clear-btn').addEventListener('click',()=>{
+  if (!confirm(`Clear ALL custom words for ${currentMode.toUpperCase()}? This cannot be undone.`)) return;
+  // Clear only the active mode's list
+  LABELS[currentMode] = [];
+  saveCustomWords();
+  renderWordChips();
+  populateLabels(currentMode);
+  log(`🗑 All custom words cleared for ${currentMode.toUpperCase()}`,'warn');
+});
+
+// Show/hide word manager based on mode
+function updateWordManagerVisibility(mode){
+  // Show the Word Manager for BOTH word modes
+  document.getElementById('word-manager').style.display =
+    (mode === 'word' || mode === 'static_word') ? 'block' : 'none';
+}
+// ─── MODE SWITCH ──────────────────────────────
+function switchMode(mode){
+  currentMode=mode;
+  updateWordManagerVisibility(mode);
+  renderWordChips();
+  // Don't reset samplesCollected — keep counts from all modes
+  const cfg=MODE_CONFIG[mode];
+  const isVid=cfg.type==='video';
+
+  document.getElementById('image-controls').style.display=isVid?'none':'flex';
+  document.getElementById('video-controls').style.display=isVid?'flex':'none';
+  const ind=document.getElementById('mode-indicator');
+  ind.className=`mode-indicator ${isVid?'video':'image'}`;
+  document.getElementById('mode-indicator-text').textContent=cfg.label;
+
+  populateLabels(mode);
+  loadStats();
+}
+
+document.querySelectorAll('.m-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.m-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    stopAutoCapture(); stopAutoRecord();
+    switchMode(btn.dataset.mode);
+  });
+});
+
+function populateLabels(mode){
+  labelSel.innerHTML='';
+  LABELS[mode].forEach(label=>{
+    const opt=document.createElement('option');
+    opt.value=opt.textContent=label;
+    labelSel.appendChild(opt);
+  });
+  currentLabel=LABELS[mode][0];
+  labelSel.value=currentLabel;
+  updateSignGuide(currentLabel);
+  updateProgress(); updateLabelList();
+}
+
+labelSel.addEventListener('change',()=>{
+  currentLabel=labelSel.value;
+  updateSignGuide(currentLabel);
+  updateProgress(); updateLabelList();
+});
+
+// ─── IMAGE CAPTURE ────────────────────────────
+async function captureImage(){
+  if (!lastLandmarks||numHandsDetected===0){ log('No hand detected','warn'); return; }
+  const reqH = customWordHands[currentLabel] ||
+               (SIGN_DB[currentLabel]?.hands) || 1;
+  if (reqH===2&&numHandsDetected<2){ log('⚠ Need 2 hands!','warn'); return; }
+
+  flash.style.opacity='1'; setTimeout(()=>flash.style.opacity='0',80);
+
+  try {
+    const res=await fetch(BACKEND+'/collect',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({landmarks:Array.from(lastLandmarks),label:currentLabel,mode:currentMode})
+    });
+    if (res.ok){
+      const data=await res.json();
+      samplesCollected[currentLabel]=data.count;
+      updateProgress(); updateLabelList();
+      const target=MODE_CONFIG[currentMode].target;
+      if (data.count%10===0) log(`📸 [${currentMode.toUpperCase()}] ${currentLabel}: ${data.count}/${target} photos`,'ok');
+      if (data.count>=target){
+        log(`🎯 ${currentLabel} COMPLETE! (${data.count} photos)`,'ok');
+        stopAutoCapture();
+        advanceToNext();
+      }
+    } else {
+      const err=await res.text();
+      log(`❌ Server error ${res.status}: ${err}`,'err');
+    }
+  } catch(e){
+    log(`❌ Connection error: ${e.message} — is app.py running?`,'err');
+    stopAutoCapture();
+  }
+}
+
+document.getElementById('capture-btn').addEventListener('click',captureImage);
+document.addEventListener('keydown',e=>{
+  if (e.code==='Space'&&isCameraOn&&MODE_CONFIG[currentMode].type==='image'){
+    e.preventDefault(); captureImage();
+  }
+});
+
+// ─── AUTO CAPTURE ─────────────────────────────
+document.getElementById('auto-off-btn').addEventListener('click',()=>{ autoSpeed=0; setAutoBtn('auto-off-btn'); });
+document.getElementById('auto-slow-btn').addEventListener('click',()=>{ autoSpeed=1000; setAutoBtn('auto-slow-btn'); });
+document.getElementById('auto-fast-btn').addEventListener('click',()=>{ autoSpeed=200; setAutoBtn('auto-fast-btn'); });
+function setAutoBtn(id){
+  ['auto-off-btn','auto-slow-btn','auto-fast-btn'].forEach(b=>
+    document.getElementById(b).classList.toggle('active',b===id));
+}
+
+const autoStartBtn=document.getElementById('auto-start-btn');
+autoStartBtn.addEventListener('click',()=>{
+  if(isAutoCapture) stopAutoCapture(); else startAutoCapture();
+});
+function startAutoCapture(){
+  if(autoSpeed===0){ log('Set speed first','warn'); return; }
+  isAutoCapture=true;
+  document.getElementById('auto-icon').textContent='stop';
+  document.getElementById('auto-label').textContent='STOP AUTO CAPTURE';
+  autoInterval=setInterval(captureImage,autoSpeed);
+  log(`Auto capture started`,'info');
+}
+function stopAutoCapture(){
+  isAutoCapture=false; clearInterval(autoInterval);
+  document.getElementById('auto-icon').textContent='play_arrow';
+  document.getElementById('auto-label').textContent='START AUTO CAPTURE';
+}
+
+// ─── VIDEO RECORDING ──────────────────────────
+const recordBtn=document.getElementById('record-btn');
+const autoRecordBtn=document.getElementById('auto-record-btn');
+
+recordBtn.addEventListener('click',()=>{
+  if (!isCameraOn){ log('Start camera first','warn'); return; }
+  if (isRecording||isCountdown) return;
+  startCountdownThenRecord();
+});
+
+autoRecordBtn.addEventListener('click',()=>{
+  if (isAutoRecord){ stopAutoRecord(); return; }
+  if (!isCameraOn){ log('Start camera first','warn'); return; }
+  autoRecordRemaining=autoRecordTarget;
+  isAutoRecord=true;
+  document.getElementById('auto-rec-icon').textContent='stop';
+  document.getElementById('auto-rec-label').textContent=`STOP (${autoRecordRemaining} left)`;
+  log(`Auto repeat: ${autoRecordRemaining} recordings`,'info');
+  startCountdownThenRecord();
+});
+
+function stopAutoRecord(){
+  isAutoRecord=false; autoRecordRemaining=0;
+  document.getElementById('auto-rec-icon').textContent='repeat';
+  document.getElementById('auto-rec-label').textContent='AUTO REPEAT (20x)';
+}
+
+async function startCountdownThenRecord(){
+  isCountdown=true;
+  cntOverlay.classList.add('active');
+  recordBtn.disabled=true; autoRecordBtn.disabled=true;
+
+  for (let i=COUNTDOWN_SECS;i>=1;i--){
+    document.getElementById('countdown-num').textContent=i;
+    await sleep(1000);
+  }
+  cntOverlay.classList.remove('active');
+  isCountdown=false;
+  startRecording();
+}
+
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+function startRecording(){
+  if (!handDetected){ log('No hand — recording cancelled','warn'); onRecordingDone([]); return; }
+  isRecording=true; videoFrameBuffer=[];
+  recordStartTime=Date.now();
+
+  recOverlay.classList.add('active');
+  recordBtn.classList.add('recording');
+  document.getElementById('rec-icon').textContent='stop';
+  document.getElementById('rec-label').textContent='RECORDING... (5s)';
+  log(`🎬 Recording ${currentLabel}...`,'info');
+
+  // Capture frames every 50ms (~20fps for 5s = ~100 frames)
+  recordingTimer=setInterval(()=>{
+    if (lastLandmarks&&numHandsDetected>0){
+      videoFrameBuffer.push(Array.from(lastLandmarks));
+    }
+    const elapsed=Date.now()-recordStartTime;
+    const pct=Math.min(elapsed/VIDEO_DURATION*100,100);
+    const remaining=Math.max(0,(VIDEO_DURATION-elapsed)/1000);
+    document.getElementById('rec-timer').textContent=remaining.toFixed(1);
+    document.getElementById('rec-progress-fill').style.width=pct+'%';
+    document.getElementById('rec-frames').textContent=`${videoFrameBuffer.length} FRAMES CAPTURED`;
+
+    if (elapsed>=VIDEO_DURATION){ clearInterval(recordingTimer); finishRecording(); }
+  },50);
+}
+
+async function finishRecording(){
+  isRecording=false;
+  recOverlay.classList.remove('active');
+  recordBtn.classList.remove('recording');
+  document.getElementById('rec-icon').textContent='fiber_manual_record';
+  document.getElementById('rec-label').textContent='RECORD SIGN (5s)';
+
+  log(`✅ Captured ${videoFrameBuffer.length} frames — saving...`,'ok');
+
+  if (videoFrameBuffer.length<10){ log('Too few frames — try again','warn'); return; }
+
+  // Save video sequence to backend
+  try {
+    const res=await fetch(BACKEND+'/collect_video',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        frames:videoFrameBuffer,
+        label:currentLabel,
+        mode:currentMode,
+        fps:20,
+        duration:VIDEO_DURATION/1000
+      })
+    });
+    if (res.ok){
+      const data=await res.json();
+      samplesCollected[currentLabel]=data.count;
+      updateProgress(); updateLabelList();
+      log(`🎬 ${currentLabel}: ${data.count} recordings saved`,'ok');
+
+      const target=MODE_CONFIG[currentMode].target;
+      if (data.count>=target){
+        log(`🎯 ${currentLabel} complete!`,'ok');
+        stopAutoRecord();
+        advanceToNext();
+        return;
+      }
+    }
+  } catch(e){ log(`Save error: ${e.message}`,'err'); }
+
+  // Auto repeat
+  if (isAutoRecord && autoRecordRemaining>0){
+    autoRecordRemaining--;
+    document.getElementById('auto-rec-label').textContent=
+      autoRecordRemaining>0?`STOP (${autoRecordRemaining} left)`:'AUTO REPEAT (20x)';
+    if (autoRecordRemaining<=0){ stopAutoRecord(); recordBtn.disabled=false; autoRecordBtn.disabled=false; return; }
+    await sleep(1500);
+    recordBtn.disabled=false; autoRecordBtn.disabled=false;
+    startCountdownThenRecord();
+  } else {
+    recordBtn.disabled=false; autoRecordBtn.disabled=false;
+  }
+}
+
+function onRecordingDone(frames){
+  isRecording=false;
+  recOverlay.classList.remove('active');
+  recordBtn.disabled=false; autoRecordBtn.disabled=false;
+}
+
+function advanceToNext(){
+  const opts=Array.from(labelSel.options);
+  const idx=opts.findIndex(o=>o.value===currentLabel);
+  if (idx<opts.length-1){
+    currentLabel=opts[idx+1].value;
+    labelSel.value=currentLabel;
+    updateSignGuide(currentLabel);
+    updateProgress();
+    log(`▶ Next: ${currentLabel}`,'info');
+  }
+}
+
+// ─── MEDIAPIPE ────────────────────────────────
+const hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+hands.setOptions({maxNumHands:2,modelComplexity:0,
+  minDetectionConfidence:0.6,minTrackingConfidence:0.5});
+hands.onResults(onResults);
+
+function flattenLandmarks(results){
+  const flat = new Float32Array(126).fill(0);
+  const h = results.multiHandLandmarks || [];
+  const s = results.multiHandedness || [];
+  for (let i = 0; i < Math.min(h.length, 2); i++){
+    if (!h[i]) continue; // <--- ADD THIS SAFEGUARD
+    const isRight = s[i] && s[i].label === 'Right';
+    const offset = isRight ? 63 : 0;
+    for (let j = 0; j < 21; j++){
+      if (!h[i][j]) continue; // <--- ADD THIS SAFEGUARD
+      flat[offset+j*3]   = h[i][j].x; 
+      flat[offset+j*3+1] = h[i][j].y; 
+      flat[offset+j*3+2] = h[i][j].z;
+    }
+  }
+  return flat;
+}
+
+function onResults(results){
+  ctx.save(); ctx.clearRect(0,0,canvasEl.width,canvasEl.height);
+  ctx.drawImage(results.image,0,0,canvasEl.width,canvasEl.height);
+  numHandsDetected=(results.multiHandLandmarks||[]).length;
+  handDetected=numHandsDetected>0;
+
+  if (results.multiHandLandmarks){
+    for (let i=0;i<results.multiHandLandmarks.length;i++){
+      const lm=results.multiHandLandmarks[i];
+      const side=results.multiHandedness[i]?.label;
+      drawConnectors(ctx,lm,HAND_CONNECTIONS,{color:side==='Right'?'#38bdf8':'#a78bfa',lineWidth:2.5});
+      drawLandmarks(ctx,lm,{color:side==='Right'?'#34d399':'#f9a8d4',lineWidth:1,radius:3});
+    }
+    lastLandmarks=flattenLandmarks(results);
+  } else { lastLandmarks=null; }
+  ctx.restore();
+
+  handsCount.textContent=`${numHandsDetected} HAND${numHandsDetected!==1?'S':''}`;
+  const reqH = customWordHands[currentLabel] ||
+               (SIGN_DB[currentLabel]?.hands) || 1;
+  if (!handDetected){
+    handStatus.textContent='NO HAND'; handStatus.className='hand-status bad';
+  } else if (reqH===2&&numHandsDetected<2){
+    handStatus.textContent='SHOW 2ND HAND ✋'; handStatus.className='hand-status warn';
+  } else {
+    handStatus.textContent=reqH===2?'BOTH HANDS ✅':'HAND DETECTED ✅';
+    handStatus.className='hand-status ok';
+  }
+}
+
+// ─── TRAIN ────────────────────────────────────
+document.getElementById('train-btn').addEventListener('click',async()=>{
+  const btn=document.getElementById('train-btn');
+  btn.disabled=true;
+  btn.innerHTML='<span class="material-icons-round">hourglass_top</span> TRAINING...';
+  log(`Training ${currentMode.toUpperCase()}...`,'info');
+  try {
+    const res=await fetch(BACKEND+'/retrain',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({mode:currentMode})
+    });
+    if (res.ok){
+      const data=await res.json();
+      log('✅ Training complete!','ok');
+      if (data.results) Object.entries(data.results).forEach(([m,r])=>
+        log(`  ${m}: RF ${r.rf}%  CNN ${r.cnn||'N/A'}%`,'ok'));
+    } else { log('Training failed','err'); }
+  } catch(e){ log(`Error: ${e.message}`,'err'); }
+  btn.disabled=false;
+  btn.innerHTML='<span class="material-icons-round">model_training</span> TRAIN MODEL NOW';
+});
+
+// ─── STATS ────────────────────────────────────
+async function loadStats(){
+  try {
+    const res=await fetch(BACKEND+'/collect_stats');
+    if (!res.ok){ log('Could not load stats — is app.py running?','warn'); return; }
+    const data=await res.json();
+    // Load stats for ALL modes so switching is instant
+    ['alphabet','number','word'].forEach(m=>{
+      if (data[m]?.per_label){
+        Object.assign(samplesCollected, data[m].per_label);
+      }
+    });
+    updateProgress(); updateLabelList();
+    log(`📊 Stats loaded for ${currentMode.toUpperCase()}`, 'info');
+  } catch(e){
+    log(`Stats error: ${e.message}`,'warn');
+  }
+}
+
+// ─── CAMERA ───────────────────────────────────
+const camera=new Camera(videoEl,{
+  onFrame:async()=>{ if(isCameraOn) await hands.send({image:videoEl}); },
+  width:640,height:480
+});
+
+camBtn.addEventListener('click',()=>{
+  if (!isCameraOn){
+    // Test backend connection first
+    fetch(BACKEND+'/collect_stats').then(r=>{
+      if(r.ok){ log('✅ Backend connected — app.py is running','ok'); loadStats(); }
+      else { log('⚠ Backend returned error — check app.py','warn'); }
+    }).catch(()=>log('❌ Cannot reach app.py — make sure it is running on port 5000','err'));
+
+    isCameraOn=true;
+    camBtn.className='cam-btn stop';
+    camBtn.innerHTML='<span class="material-icons-round">stop_circle</span> STOP CAMERA';
+    document.getElementById('capture-btn').disabled=false;
+    document.getElementById('auto-start-btn').disabled=false;
+    document.getElementById('record-btn').disabled=false;
+    document.getElementById('auto-record-btn').disabled=false;
+    camera.start().then(()=>log('📷 Camera started','ok'))
+                  .catch(e=>{ log(`Camera error: ${e}`,'err'); isCameraOn=false; resetCam(); });
+  } else {
+    isCameraOn=false; stopAutoCapture(); stopAutoRecord();
+    ['capture-btn','auto-start-btn','record-btn','auto-record-btn'].forEach(id=>
+      document.getElementById(id).disabled=true);
+    const stream=videoEl.srcObject;
+    if (stream) stream.getTracks().forEach(t=>t.stop());
+    videoEl.srcObject=null; resetCam();
+  }
+});
+
+function resetCam(){
+  camBtn.className='cam-btn';
+  camBtn.innerHTML='<span class="material-icons-round">videocam</span> START CAMERA';
+}
+
+window.addEventListener('resize',()=>{ canvasEl.width=videoEl.clientWidth; canvasEl.height=videoEl.clientHeight; });
+window.addEventListener('load',()=>{
+  canvasEl.width=videoEl.clientWidth||640; canvasEl.height=videoEl.clientHeight||480;
+  switchMode('alphabet');
+  renderWordChips();
+  log('ALPHA/NUM = 100 photos per sign. WORD = 5s video recording.','info');
+  // Timeout to load stats after backend ready
+  setTimeout(loadStats, 500);
+  // Load existing stats on startup
+  setTimeout(loadStats, 500);
+});
+
+// ─── DELETE DATASET ────────────────────────────────────────
+async function deleteDataset(scope){
+  let msg = '';
+  if      (scope==='sign') msg = `Delete ALL data for "${currentLabel}" in ${currentMode.toUpperCase()} mode?`;
+  else if (scope==='mode') msg = `Delete ALL ${currentMode.toUpperCase()} data? This cannot be undone.`;
+  else                     msg = `DELETE ALL DATA for ALL modes? This will reset everything!`;
+
+  if (!confirm(msg)) return;
+
+  try {
+    const body = scope==='all'
+      ? {}
+      : scope==='mode'
+        ? { mode: currentMode }
+        : { mode: currentMode, label: currentLabel };
+
+    const endpoint = scope==='sign' ? '/delete_label' : '/delete_real';
+    const r = await fetch(BACKEND + endpoint, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    });
+    if (r.ok){
+      samplesCollected = {};
+      log(`🗑 Deleted: ${scope==='sign'?currentLabel:scope==='mode'?currentMode+' mode':'ALL DATA'}`, 'warn');
+      await loadStats();
+      updateProgress(); updateLabelList();
+    } else {
+      log(`❌ Delete failed: ${r.status}`, 'err');
+    }
+  } catch(e){
+    log(`❌ Delete error: ${e.message}`, 'err');
+  }
+}
+
+document.getElementById('del-current-btn').addEventListener('click', ()=> deleteDataset('sign'));
+document.getElementById('del-mode-btn').addEventListener('click',    ()=> deleteDataset('mode'));
+document.getElementById('del-all-btn').addEventListener('click',     ()=> deleteDataset('all'));
+
+</script>
+</body>
+</html>

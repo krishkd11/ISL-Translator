@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ISL Translator</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<style>
+:root{
+  --bg:#020818;--surface:rgba(6,18,50,0.85);--border:rgba(56,189,248,0.15);
+  --accent:#0ea5e9;--accent2:#6366f1;--glow:rgba(14,165,233,0.4);
+  --neon:#38bdf8;--green:#34d399;--red:#f43f5e;--yellow:#fbbf24;--orange:#fb923c;
+  --purple:#a78bfa;--text:#e2e8f0;--dim:#64748b;
+  --font-h:'Orbitron',monospace;--font-b:'Rajdhani',sans-serif;
+}
+.m-btn.active.static_word{background:var(--accent);color:#fff;border-color:var(--accent);}
+.cam-mode.static_word{color:var(--accent);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-b);overflow-x:hidden;overflow-y:auto;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;z-index:-1;
+  background:radial-gradient(ellipse 80% 50% at 20% 20%,rgba(14,165,233,0.07),transparent 60%),
+             radial-gradient(ellipse 60% 40% at 80% 80%,rgba(99,102,241,0.05),transparent 60%),#020818;}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px;}
+
+/* NAVBAR */
+.navbar{position:sticky;top:0;z-index:200;display:flex;justify-content:space-between;align-items:center;
+  padding:0.85rem 2rem;background:rgba(2,8,24,0.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.brand{display:flex;align-items:center;gap:12px;}
+.logo{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px var(--glow);}
+.brand-title{font-family:var(--font-h);font-size:1.1rem;letter-spacing:3px;}
+.brand-title span{color:var(--neon);}
+.brand-sub{font-size:0.58rem;letter-spacing:4px;color:var(--dim);}
+.status-pill{display:flex;align-items:center;gap:6px;padding:5px 14px;border-radius:20px;
+  font-size:0.68rem;font-weight:600;letter-spacing:1px;border:1px solid var(--border);font-family:var(--font-h);}
+.status-pill.online{color:var(--green);border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.05);}
+.status-pill.offline{color:var(--red);border-color:rgba(244,63,94,.3);background:rgba(244,63,94,.05);}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+.main{max-width:1400px;margin:0 auto;padding:1.5rem;display:flex;flex-direction:column;gap:1.5rem;}
+.main-top{display:grid;grid-template-columns:1fr 380px;gap:1.5rem;}
+.main-bottom{width:100%;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.4rem;backdrop-filter:blur(10px);}
+.section-title{font-family:var(--font-h);font-size:0.65rem;letter-spacing:4px;color:var(--neon);
+  display:flex;align-items:center;gap:10px;margin-bottom:1.2rem;}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* CAMERA */
+.video-wrap{width:100%;aspect-ratio:4/3;position:relative;background:#000;
+  border-radius:14px;overflow:hidden;border:2px solid var(--border);}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:5;transform:scaleX(-1);}
+
+/* FPS + engine overlay */
+.cam-overlay{position:absolute;top:10px;right:12px;z-index:10;
+  font-family:var(--font-h);font-size:0.58rem;letter-spacing:2px;
+  background:rgba(0,0,0,0.75);padding:4px 10px;border-radius:8px;color:var(--neon);}
+.cam-mode{position:absolute;bottom:12px;left:12px;z-index:10;
+  font-family:var(--font-h);font-size:0.58rem;letter-spacing:2px;
+  background:rgba(0,0,0,0.75);padding:4px 12px;border-radius:8px;}
+.cam-mode.alpha{color:var(--green);}
+.cam-mode.num{color:var(--yellow);}
+.cam-mode.word{color:var(--purple);}
+
+/* CURRENT SIGN */
+.sign-display{text-align:center;padding:1.4rem;
+  background:rgba(0,0,0,0.3);border-radius:14px;border:1px solid var(--border);
+  margin-bottom:1rem;position:relative;transition:border-color 0.3s;}
+.sign-display.detected{border-color:rgba(52,211,153,0.5);}
+.sign-label{font-family:var(--font-h);font-size:0.6rem;letter-spacing:4px;color:var(--dim);margin-bottom:6px;}
+.sign-char{font-family:var(--font-h);font-size:4rem;font-weight:900;color:#fff;
+  transition:opacity 0.2s;line-height:1;}
+.sign-orig{font-size:1rem;color:var(--neon);margin-top:4px;font-weight:600;}
+.sign-tr{font-size:1.1rem;color:var(--yellow);margin-top:2px;}
+.sign-lang{font-size:0.65rem;color:var(--dim);letter-spacing:2px;font-family:var(--font-h);}
+
+/* CONFIDENCE */
+.conf-row{display:flex;align-items:center;gap:10px;margin-bottom:1rem;}
+.conf-label{font-family:var(--font-h);font-size:0.55rem;letter-spacing:2px;color:var(--dim);width:70px;}
+.conf-bar-wrap{flex:1;height:7px;background:rgba(255,255,255,0.07);border-radius:10px;overflow:hidden;}
+.conf-bar{height:100%;border-radius:10px;transition:width 0.2s,background 0.2s;}
+.conf-val{font-family:var(--font-h);font-size:0.65rem;color:var(--text);width:40px;text-align:right;}
+
+/* LSTM buffer indicator */
+.buffer-wrap{margin-bottom:1rem;}
+.buffer-label{font-family:var(--font-h);font-size:0.55rem;letter-spacing:2px;color:var(--dim);margin-bottom:5px;
+  display:flex;justify-content:space-between;}
+.buffer-bar-wrap{height:6px;background:rgba(255,255,255,0.07);border-radius:10px;overflow:hidden;}
+.buffer-bar{height:100%;border-radius:10px;background:var(--purple);transition:width 0.1s;}
+.buffer-frames{font-family:var(--font-h);font-size:0.55rem;color:var(--purple);}
+
+/* STABILITY dots */
+.stability-wrap{display:flex;gap:5px;margin-bottom:1rem;align-items:center;}
+.stability-label{font-family:var(--font-h);font-size:0.55rem;letter-spacing:2px;color:var(--dim);margin-right:4px;}
+.stab-dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.1);
+  transition:background 0.15s,transform 0.15s;}
+.stab-dot.active{background:var(--green);transform:scale(1.2);}
+
+/* SENTENCE BUILDER */
+.sentence-display{min-height:80px;background:rgba(0,0,0,0.4);border-radius:12px;
+  padding:1rem 1.2rem;font-size:1.5rem;font-weight:700;color:#fff;line-height:1.5;
+  border:1px solid var(--border);word-break:break-word;margin-bottom:0.8rem;
+  transition:border-color 0.3s;}
+.sentence-display.active{border-color:rgba(52,211,153,0.4);}
+.sentence-tr{font-size:0.95rem;color:var(--yellow);min-height:28px;margin-bottom:0.8rem;}
+.sentence-controls{display:flex;gap:8px;}
+.s-btn{flex:1;padding:9px 6px;border-radius:10px;border:none;font-family:var(--font-h);
+  font-size:0.6rem;letter-spacing:1px;cursor:pointer;transition:0.2s;
+  display:flex;align-items:center;justify-content:center;gap:5px;}
+.s-btn.speak{background:linear-gradient(135deg,#059669,var(--green));color:#fff;}
+.s-btn.clear{background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.3);color:var(--red);}
+.s-btn.copy{background:rgba(56,189,248,0.1);border:1px solid var(--border);color:var(--neon);}
+.s-btn:hover{opacity:0.85;transform:translateY(-1px);}
+
+/* PAUSE indicator */
+.pause-indicator{display:flex;align-items:center;gap:8px;padding:6px 12px;
+  border-radius:8px;font-family:var(--font-h);font-size:0.58rem;letter-spacing:2px;
+  margin-bottom:0.8rem;transition:0.3s;}
+.pause-indicator.idle{background:rgba(56,189,248,0.05);border:1px solid var(--border);color:var(--dim);}
+.pause-indicator.pause1{background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.3);color:var(--yellow);}
+.pause-indicator.pause3{background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.3);color:var(--red);}
+.pause-bar-wrap{flex:1;height:4px;background:rgba(255,255,255,0.07);border-radius:10px;overflow:hidden;}
+.pause-bar{height:100%;border-radius:10px;transition:width 0.1s;}
+
+/* WORD HISTORY */
+.word-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:0.8rem;min-height:36px;}
+.word-chip{padding:4px 12px;border-radius:20px;font-size:0.82rem;font-weight:600;
+  background:rgba(56,189,248,0.1);border:1px solid var(--border);color:var(--neon);
+  display:flex;align-items:center;gap:5px;cursor:pointer;transition:0.2s;}
+.word-chip:hover{background:rgba(244,63,94,0.15);border-color:rgba(244,63,94,0.4);color:var(--red);}
+.word-chip.punct{background:rgba(251,191,36,0.1);border-color:rgba(251,191,36,0.3);color:var(--yellow);}
+
+/* CONTROLS */
+.ctrl-label{font-size:0.68rem;letter-spacing:2px;color:var(--dim);margin-bottom:7px;font-family:var(--font-h);}
+.mode-row{display:flex;gap:6px;margin-bottom:1rem;}
+.m-btn{flex:1;padding:10px 4px;border-radius:10px;border:1px solid var(--border);
+  background:transparent;color:var(--dim);font-family:var(--font-h);font-size:0.6rem;
+  letter-spacing:1px;cursor:pointer;transition:0.2s;}
+.m-btn.active.alpha{background:var(--green);color:#fff;border-color:var(--green);}
+.m-btn.active.num{background:var(--yellow);color:#000;border-color:var(--yellow);}
+.m-btn.active.word{background:var(--purple);color:#fff;border-color:var(--purple);}
+.engine-row{display:flex;gap:5px;margin-bottom:1rem;}
+.e-btn{flex:1;padding:7px 4px;border-radius:8px;border:1px solid var(--border);
+  background:transparent;color:var(--dim);font-family:var(--font-h);font-size:0.52rem;
+  letter-spacing:1px;cursor:pointer;transition:0.2s;}
+.e-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+
+.lang-select{width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--border);
+  background:rgba(0,0,0,0.4);color:var(--text);font-size:0.9rem;outline:none;cursor:pointer;
+  margin-bottom:1rem;}
+.lang-select:focus{border-color:var(--accent);}
+
+
+/* TTS */
+.tts-row{display:flex;gap:8px;margin-bottom:1rem;}
+.tts-btn{flex:2;padding:10px;border-radius:10px;border:none;font-family:var(--font-h);
+  font-size:0.62rem;letter-spacing:2px;cursor:pointer;transition:0.3s;
+  display:flex;align-items:center;justify-content:center;gap:6px;}
+.tts-btn.on{background:rgba(52,211,153,0.15);border:1px solid rgba(52,211,153,0.4);color:var(--green);}
+.tts-btn.off{background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.3);color:var(--red);}
+.speed-sel{flex:1;padding:10px 8px;border-radius:10px;border:1px solid var(--border);
+  background:rgba(0,0,0,0.4);color:var(--text);font-size:0.8rem;outline:none;cursor:pointer;}
+
+/* BACKEND */
+.backend-row{display:flex;gap:8px;margin-bottom:1rem;}
+.backend-input{flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--border);
+  background:rgba(0,0,0,0.4);color:var(--text);font-size:0.82rem;outline:none;}
+.backend-input:focus{border-color:var(--accent);}
+.link-btn{padding:10px 16px;border-radius:10px;border:none;background:linear-gradient(135deg,#1d4ed8,var(--accent));
+  color:#fff;font-family:var(--font-h);font-size:0.6rem;letter-spacing:2px;cursor:pointer;}
+
+/* VISION BTN */
+.vision-btn{width:100%;padding:16px;border-radius:14px;border:none;
+  font-family:var(--font-h);font-size:0.85rem;letter-spacing:3px;cursor:pointer;
+  transition:0.3s;display:flex;align-items:center;justify-content:center;gap:10px;}
+.vision-btn.start{background:linear-gradient(135deg,#059669,var(--green));color:#fff;
+  box-shadow:0 6px 24px rgba(52,211,153,0.3);}
+.vision-btn.stop{background:linear-gradient(135deg,#9f1239,var(--red));color:#fff;
+  box-shadow:0 6px 24px rgba(244,63,94,0.3);}
+.vision-btn:hover{transform:translateY(-2px);}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1rem;}
+.stat-box{background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:10px;
+  padding:10px;text-align:center;}
+.stat-num{font-family:var(--font-h);font-size:1.3rem;color:var(--neon);}
+.stat-lbl{font-size:0.62rem;color:var(--dim);letter-spacing:1px;}
+
+/* HISTORY */
+.history-list{display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;}
+.hist-item{display:flex;align-items:center;gap:8px;padding:7px 10px;
+  border-radius:8px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);}
+.hist-word{flex:1;font-weight:700;}
+.hist-conf{font-family:var(--font-h);font-size:0.62rem;color:var(--green);}
+.hist-eng{font-size:0.55rem;padding:2px 6px;border-radius:6px;font-family:var(--font-h);
+  background:rgba(99,102,241,0.15);color:var(--purple);}
+.hist-time{font-size:0.6rem;color:var(--dim);}
+.s-btn.magic { background: linear-gradient(135deg, #8b5cf6, #d946ef); color: #fff; }
+@media(max-width:1000px){.main-top{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="brand">
+    <div class="logo">
+      <span class="material-icons-round" style="color:#fff;font-size:22px">sign_language</span>
+    </div>
+    <div>
+      <div class="brand-title">ISL<span>Translator</span> <span style="font-size:0.6rem;color:var(--purple)"></span></div>
+      <div class="brand-sub">LSTM · TWO HAND · NEURAL ENGINE</div>
+    </div>
+  </div>
+  
+  <a href="/upload" style="background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-family: 'Orbitron', monospace; font-size: 0.8rem; letter-spacing: 1.5px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(14,165,233,0.3); transition: 0.3s;">
+    <span class="material-icons-round" style="font-size: 18px;">upload_file</span> GO TO FILE TESTER
+  </a>
+
+  <div class="status-pill offline" id="status-pill">
+    <div class="dot"></div>
+    <span id="status-text">OFFLINE</span>
+  </div>
+</nav>
+<div class="main">
+  <div class="main-top">
+
+  <!-- LEFT — CAMERA + CURRENT SIGN -->
+  <div style="display:flex;flex-direction:column;gap:1rem;">
+
+    <!-- CAMERA -->
+    <div class="card">
+      <div class="section-title">
+        <span class="material-icons-round" style="font-size:16px">videocam</span> VISION FEED
+      </div>
+      <div class="video-wrap">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+        <div class="cam-overlay" id="fps-display">0 FPS</div>
+        <div class="cam-mode word" id="cam-mode-badge">WORD · LSTM</div>
+      </div>
+    </div>
+
+    <!-- CURRENT SIGN -->
+    <div class="card">
+      <div class="section-title"><span class="material-icons-round" style="font-size:16px">gesture</span> CURRENT SIGN</div>
+      <div class="sign-display" id="sign-display">
+        <div class="sign-label">DETECTED SIGN</div>
+        <div class="sign-char" id="result-char" style="opacity:0.2">---</div>
+        <div class="sign-orig" id="result-orig"></div>
+        <div class="sign-tr"   id="result-tr"></div>
+        <div class="sign-lang" id="result-lang"></div>
+      </div>
+
+      <!-- LSTM Buffer (word mode only) -->
+      <div class="buffer-wrap" id="buffer-wrap">
+        <div class="buffer-label">
+          <span>FRAME BUFFER (LSTM INPUT)</span>
+          <span class="buffer-frames" id="buffer-frames-text">0 / 30</span>
+        </div>
+        <div class="buffer-bar-wrap"><div class="buffer-bar" id="buffer-bar" style="width:0%"></div></div>
+      </div>
+
+      <!-- Stability dots -->
+      <div class="stability-wrap">
+        <span class="stability-label">STABILITY</span>
+        <div class="stab-dot" id="stab0"></div>
+        <div class="stab-dot" id="stab1"></div>
+        <div class="stab-dot" id="stab2"></div>
+        <div class="stab-dot" id="stab3"></div>
+        <div class="stab-dot" id="stab4"></div>
+      </div>
+
+      <div class="conf-row">
+        <span class="conf-label">CONFIDENCE</span>
+        <div class="conf-bar-wrap"><div class="conf-bar" id="conf-bar" style="width:0%"></div></div>
+        <span class="conf-val" id="conf-val">0%</span>
+      </div>
+      <div class="conf-row">
+        <span class="conf-label">ENGINE</span>
+        <div class="conf-bar-wrap" style="background:transparent">
+          <span style="font-family:var(--font-h);font-size:0.65rem;color:var(--purple)" id="engine-val">---</span>
+        </div>
+        <span class="conf-val" id="latency-val">0ms</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT — CONTROLS -->
+  <div style="display:flex;flex-direction:column;gap:1rem;">
+
+    <div class="card">
+      <div class="section-title"><span class="material-icons-round" style="font-size:16px">tune</span> CONTROLS</div>
+
+      <div class="ctrl-label">DETECTION MODE</div>
+      <div class="mode-row">
+        <button class="m-btn alpha" data-mode="alphabet">ALPHA<br><span style="font-size:0.45rem">RF+CNN</span></button>
+        <button class="m-btn num"   data-mode="number">NUM<br><span style="font-size:0.45rem">RF+CNN</span></button>
+        <button class="m-btn static_word" data-mode="static_word">S-WORD<br><span style="font-size:0.45rem">RF+CNN</span></button>
+        <button class="m-btn word active word" data-mode="word">WORD<br><span style="font-size:0.45rem">LSTM</span></button>
+      </div>
+
+      <div class="ctrl-label">AI ENGINE</div>
+      <div class="engine-row">
+        <button class="e-btn active" data-eng="auto">AUTO</button>
+        <button class="e-btn" data-eng="lstm">LSTM</button>
+        <button class="e-btn" data-eng="rf">RF</button>
+        <button class="e-btn" data-eng="cnn">CNN</button>
+      </div>
+
+      <div class="ctrl-label">OUTPUT LANGUAGE</div>
+      <select class="lang-select" id="lang-select">
+        <option value="en-US">🇺🇸 English (US)</option>
+        <option value="ta-IN">🇮🇳 Tamil</option>
+        <option value="hi-IN">🇮🇳 Hindi</option>
+        <option value="te-IN">🇮🇳 Telugu</option>
+        <option value="kn-IN">🇮🇳 Kannada</option>
+        <option value="ml-IN">🇮🇳 Malayalam</option>
+        <option value="mr-IN">🇮🇳 Marathi</option>
+        <option value="bn-IN">🇮🇳 Bengali</option>
+        <option value="fr-FR">🇫🇷 French</option>
+        <option value="de-DE">🇩🇪 German</option>
+        <option value="es-ES">🇪🇸 Spanish</option>
+        <option value="ar-SA">🇸🇦 Arabic</option>
+      </select>
+
+      <div class="ctrl-label">TEXT TO SPEECH</div>
+      <div class="tts-row">
+        <button class="tts-btn on" id="tts-btn">
+          <span class="material-icons-round" style="font-size:16px" id="tts-icon">volume_up</span>
+          <span id="tts-label">TTS ON</span>
+        </button>
+        <select class="speed-sel" id="speed-sel">
+          <option value="0.7">Slow</option>
+          <option value="1" selected>Normal</option>
+          <option value="1.4">Fast</option>
+        </select>
+      </div>
+
+      <div class="ctrl-label">PYTHON BACKEND</div>
+      <div class="backend-row">
+        <input class="backend-input" id="backend-input" value="http://127.0.0.1:5000">
+        <button class="link-btn" id="link-btn">LINK</button>
+      </div>
+
+      <button class="vision-btn start" id="vision-btn">
+        <span class="material-icons-round">play_circle</span> INITIALIZE VISION
+      </button>
+    </div>
+
+    <!-- STATS -->
+    <div class="card">
+      <div class="section-title"><span class="material-icons-round" style="font-size:16px">analytics</span> SESSION</div>
+      <div class="stats-row">
+        <div class="stat-box"><div class="stat-num" id="stat-total">0</div><div class="stat-lbl">TOTAL</div></div>
+        <div class="stat-box"><div class="stat-num" id="stat-conf">0%</div><div class="stat-lbl">AVG CONF</div></div>
+        <div class="stat-box"><div class="stat-num" id="stat-words">0</div><div class="stat-lbl">WORDS</div></div>
+      </div>
+      <div class="history-list" id="history-list"></div>
+    </div>
+
+  </div><!-- end main-top -->
+
+  <!-- BOTTOM — SENTENCE BUILDER (full width) -->
+  <div class="main-bottom">
+    <div class="card">
+      <div class="section-title">
+        <span class="material-icons-round" style="font-size:16px">chat</span> SENTENCE BUILDER
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr auto;gap:1.5rem;align-items:start;">
+        <div>
+          <!-- Pause indicator -->
+          <div class="pause-indicator idle" id="pause-indicator">
+            <span class="material-icons-round" style="font-size:14px" id="pause-icon">timer</span>
+            <span id="pause-text">SIGNING...</span>
+            <div class="pause-bar-wrap"><div class="pause-bar" id="pause-bar" style="width:0%;background:var(--yellow)"></div></div>
+          </div>
+          <!-- Word chips -->
+          <div class="word-chips" id="word-chips"></div>
+          <!-- Sentence text -->
+          <div class="sentence-display" id="sentence-display">—</div>
+          <div class="sentence-tr" id="sentence-tr"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;min-width:160px;">
+          <button class="s-btn magic" id="magic-btn">
+            <span class="material-icons-round" style="font-size:16px">auto_awesome</span> MAKE SENTENCE
+          </button> 
+          <button class="s-btn speak" id="speak-sentence-btn">
+            <span class="material-icons-round" style="font-size:16px">volume_up</span> SPEAK
+          </button>
+          <button class="s-btn copy" id="copy-btn">
+            <span class="material-icons-round" style="font-size:16px">content_copy</span> COPY
+          </button>
+          <button class="s-btn clear" id="clear-btn">
+            <span class="material-icons-round" style="font-size:16px">delete</span> CLEAR
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────────────────────────
+let BACKEND = 'http://127.0.0.1:5000';
+const KEYFRAMES      = 30;    // frames for LSTM
+const N_FEAT         = 126;   // features per frame
+const FRAME_BUFFER_MAX = 60;  // rolling buffer size (2s @ 30fps)
+const PRED_INTERVAL_WORD  = 500;  // ms between LSTM predictions
+const PRED_INTERVAL_STATIC= 150;  // ms between RF/CNN predictions
+const STABILITY_NEEDED = 3;       // same word N times = confirmed (word mode)
+const STABILITY_NEEDED_STATIC = 6;// same sign N times = confirmed (alpha/num)
+const CONF_MIN_WORD   = 0.85;     // minimum LSTM confidence
+const CONF_MIN_STATIC = 0.70;     // minimum RF/CNN confidence
+const CONF_SPEAK      = 0.78;     // minimum to commit + speak
+const PAUSE_WORD_MS   = 1000;     // 1s pause = space between words
+const PAUSE_SENT_MS   = 3000;     // 3s pause = end of sentence (period)
+
+// ─────────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────────
+let currentMode   = 'word';
+let currentEngine = 'auto';
+let isCameraOn    = false;
+let isProcessing  = false;
+let ttsEnabled    = true;
+let handRequirements = {};
+let translationCache = {};
+
+// Frame buffer (rolling window for LSTM)
+let frameBuffer = [];
+
+// Detection state
+let lastPredTime   = 0;
+let stabilityLabel = '';
+let stabilityCount = 0;
+let stabilityConfs = [];
+let lastDetectedWord = '';
+let lastDetectedTime = 0;
+
+// Sentence builder state
+let sentenceWords    = [];  // [{word, translated, time}]
+let lastWordTime     = 0;
+let pauseTimer       = null;
+let sentenceFinished = false;
+
+// Stats
+let totalDetections = 0;
+let confSum = 0;
+let wordCount = 0;
+
+// ─────────────────────────────────────────────────────────────
+// DOM
+// ─────────────────────────────────────────────────────────────
+const videoEl    = document.getElementById('video');
+const canvasEl   = document.getElementById('canvas');
+const ctx        = canvasEl.getContext('2d');
+const resultChar = document.getElementById('result-char');
+const resultOrig = document.getElementById('result-orig');
+const resultTr   = document.getElementById('result-tr');
+const resultLang = document.getElementById('result-lang');
+const confBar    = document.getElementById('conf-bar');
+const confVal    = document.getElementById('conf-val');
+const engineVal  = document.getElementById('engine-val');
+const latencyVal = document.getElementById('latency-val');
+const fpsDisplay = document.getElementById('fps-display');
+const langSelect = document.getElementById('lang-select');
+const speedSel   = document.getElementById('speed-sel');
+const sentDisp   = document.getElementById('sentence-display');
+const sentTr     = document.getElementById('sentence-tr');
+const wordChips  = document.getElementById('word-chips');
+const bufferBar  = document.getElementById('buffer-bar');
+const bufferText = document.getElementById('buffer-frames-text');
+
+// FPS counter
+let fpsFrames = 0, fpsLast = Date.now();
+
+// ─────────────────────────────────────────────────────────────
+// BACKEND
+// ─────────────────────────────────────────────────────────────
+async function checkBackend(){
+  const pill = document.getElementById('status-pill');
+  const txt  = document.getElementById('status-text');
+  pill.className = 'status-pill checking'; txt.textContent = 'LINKING...';
+  try {
+    const r = await fetch(BACKEND+'/status', {signal: AbortSignal.timeout(3000)});
+    if (r.ok){
+      const d = await r.json();
+      pill.className = 'status-pill online';
+      const engine = d.lstm_ready ? 'LSTM' : (d.rf_models?.length ? 'RF' : 'GEO');
+      txt.textContent = `ONLINE · ${engine}`;
+      
+      // 1. Load backend requirements (which is now empty)
+      const hr = await fetch(BACKEND+'/hand_requirements');
+      if (hr.ok) handRequirements = await hr.json();
+
+      // 2. NEW: Merge the custom UI choices from localStorage!
+      try {
+        const saved = localStorage.getItem('isl_custom_words');
+        if (saved) {
+           const obj = JSON.parse(saved);
+           if (obj.hands) {
+             Object.assign(handRequirements, obj.hands);
+           }
+        }
+      } catch(e){}
+
+    } else {
+      pill.className='status-pill offline'; txt.textContent='OFFLINE';
+    }
+  } catch {
+    pill.className='status-pill offline'; txt.textContent='OFFLINE';
+  }
+}
+
+document.getElementById('link-btn').addEventListener('click',()=>{
+  BACKEND = document.getElementById('backend-input').value.trim().replace(/\/$/,'');
+  checkBackend();
+});
+
+// ─────────────────────────────────────────────────────────────
+// TRANSLATION
+// ─────────────────────────────────────────────────────────────
+async function getTranslation(word, lang){
+  if (!word || lang === 'en-US' || lang === 'en-GB') return word;
+  const key = `${word}_${lang}`;
+  if (translationCache[key]) return translationCache[key];
+  try {
+    const r = await fetch(BACKEND+'/translate',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({word, lang}), signal: AbortSignal.timeout(2000)
+    });
+    if (r.ok){
+      const d = await r.json();
+      translationCache[key] = d.translated;
+      return d.translated;
+    }
+  } catch {}
+  return word;
+}
+
+function getLangName(lang){
+  const m = {'ta-IN':'Tamil','hi-IN':'Hindi','te-IN':'Telugu','kn-IN':'Kannada',
+    'ml-IN':'Malayalam','mr-IN':'Marathi','bn-IN':'Bengali','fr-FR':'French',
+    'de-DE':'German','es-ES':'Spanish','ar-SA':'Arabic'};
+  return m[lang] || lang;
+}
+
+// ─────────────────────────────────────────────────────────────
+// TTS
+// ─────────────────────────────────────────────────────────────
+function speak(text, lang){
+  if (!ttsEnabled || !text || text==='---') return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang; u.rate = parseFloat(speedSel.value);
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
+document.getElementById('tts-btn').addEventListener('click',()=>{
+  ttsEnabled = !ttsEnabled;
+  const btn = document.getElementById('tts-btn');
+  const ico = document.getElementById('tts-icon');
+  const lbl = document.getElementById('tts-label');
+  btn.className = `tts-btn ${ttsEnabled?'on':'off'}`;
+  ico.textContent = ttsEnabled ? 'volume_up' : 'volume_off';
+  lbl.textContent = ttsEnabled ? 'TTS ON' : 'TTS OFF';
+});
+
+// ─────────────────────────────────────────────────────────────
+// LANDMARK FLATTENING (two-hand 126 values)
+// ─────────────────────────────────────────────────────────────
+function flattenLandmarks(results){
+  const flat = new Float32Array(126).fill(0);
+  const h = results.multiHandLandmarks || [];
+  const s = results.multiHandedness || [];
+  for (let i = 0; i < Math.min(h.length, 2); i++){
+    if (!h[i]) continue; // <--- ADD THIS SAFEGUARD
+    const isRight = s[i] && s[i].label === 'Right';
+    const offset = isRight ? 63 : 0;
+    for (let j = 0; j < 21; j++){
+      if (!h[i][j]) continue; // <--- ADD THIS SAFEGUARD
+      flat[offset+j*3]   = h[i][j].x; 
+      flat[offset+j*3+1] = h[i][j].y; 
+      flat[offset+j*3+2] = h[i][j].z;
+    }
+  }
+  return flat;
+}
+// ─────────────────────────────────────────────────────────────
+// SENTENCE BUILDER
+// ─────────────────────────────────────────────────────────────
+function buildSentenceText(){
+  return sentenceWords.map(w => w.word).join(' ');
+}
+function buildSentenceTr(){
+  return sentenceWords.map(w => w.translated || w.word).join(' ');
+}
+
+async function addWordToSentence(word){
+  // ── Duplicate prevention ──────────────────────────────────
+  // Find the last real word (skip punctuation)
+  const lastReal = [...sentenceWords].reverse().find(w => !w.punct);
+  if (lastReal && lastReal.word === word){
+    // Same word as last — ignore, just reset pause timer
+    resetPauseTimer();
+    return;
+  }
+  // ─────────────────────────────────────────────────────────
+  const lang = langSelect.value;
+  const translated = await getTranslation(word, lang);
+  sentenceWords.push({ word, translated, time: Date.now() });
+  renderSentence();
+  wordCount++;
+  document.getElementById('stat-words').textContent = wordCount;
+}
+
+
+function renderSentence(){
+  const txt = buildSentenceText();
+  const tr  = buildSentenceTr();
+  sentDisp.textContent = txt || '—';
+  sentDisp.className   = `sentence-display ${txt ? 'active' : ''}`;
+  const lang = langSelect.value;
+  if (lang !== 'en-US' && lang !== 'en-GB' && tr !== txt){
+    sentTr.textContent = tr;
+  } else {
+    sentTr.textContent = '';
+  }
+  // Render chips
+  wordChips.innerHTML = sentenceWords.map((w,i) =>
+    `<div class="word-chip ${w.punct?'punct':''}" data-idx="${i}"
+      title="Click to remove">${w.word}</div>`
+  ).join('');
+  document.querySelectorAll('.word-chip').forEach(chip=>{
+    chip.addEventListener('click',()=>{
+      sentenceWords.splice(parseInt(chip.dataset.idx),1);
+      renderSentence();
+    });
+  });
+}
+
+// Simplified Pause Timer: Only shows you are signing, no more 3-second countdowns!
+function resetPauseTimer(){
+  if (pauseTimer) clearTimeout(pauseTimer);
+  lastWordTime = Date.now();
+  
+  updatePauseIndicator(0); // Instantly shows "SIGNING..."
+  
+  pauseTimer = setTimeout(()=>{
+    updatePauseIndicator(1); // Drops back to "IDLE/SPACE" after 1 second
+  }, PAUSE_WORD_MS);
+} 
+
+function updatePauseIndicator(state){
+  const el   = document.getElementById('pause-indicator');
+  const txt  = document.getElementById('pause-text');
+  const ico  = document.getElementById('pause-icon');
+  const bar  = document.getElementById('pause-bar');
+  if (state === 0){
+    el.className = 'pause-indicator idle';
+    txt.textContent = 'SIGNING...'; ico.textContent = 'gesture';
+    bar.style.width = '0%'; bar.style.background = 'var(--green)';
+  } else if (state === 1){
+    el.className = 'pause-indicator pause1';
+    txt.textContent = '1s PAUSE — SPACE'; ico.textContent = 'space_bar';
+    bar.style.width = '33%'; bar.style.background = 'var(--yellow)';
+  } else {
+    el.className = 'pause-indicator pause3';
+    txt.textContent = '3s PAUSE — END SENTENCE'; ico.textContent = 'stop_circle';
+    bar.style.width = '100%'; bar.style.background = 'var(--red)';
+  }
+}
+
+// Sentence controls
+document.getElementById('speak-sentence-btn').addEventListener('click',()=>{
+  const txt = buildSentenceText();
+  if (txt) speak(txt, langSelect.value);
+});
+document.getElementById('clear-btn').addEventListener('click',()=>{
+  sentenceWords = []; renderSentence(); updatePauseIndicator(0);
+});
+document.getElementById('copy-btn').addEventListener('click',async()=>{
+  const txt = buildSentenceText();
+  if (txt){ await navigator.clipboard.writeText(txt); }
+});
+// ✨ MAKE SENTENCE BUTTON LOGIC
+document.getElementById('magic-btn').addEventListener('click', async () => {
+  const rawText = buildSentenceText();
+  if (!rawText) return;
+
+  const lang = langSelect.value;
+  sentDisp.innerHTML = '<span style="color:var(--dim)">✨ Generating Sentence...</span>';
+  
+  try {
+    const r = await fetch(BACKEND + '/make_sentence', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ words: rawText, lang: lang })
+    });
+    
+    if (r.ok) {
+      const data = await r.json();
+      // Update the UI with the proper English and Translated sentence
+      sentDisp.textContent = data.english_sentence;
+      sentTr.textContent = data.translated_sentence;
+      
+      // Overwrite the raw words with the perfect sentence so it can be spoken/copied
+      sentenceWords = [{word: data.english_sentence, translated: data.translated_sentence}];
+      
+      // Auto-speak the new sentence!
+      const textToSpeak = lang === 'en-US' ? data.english_sentence : data.translated_sentence;
+      speak(textToSpeak, lang);
+    }
+  } catch (e) {
+    sentDisp.textContent = rawText; // Fallback if error
+  }
+});
+// ─────────────────────────────────────────────────────────────
+// DETECTION MODES
+// ─────────────────────────────────────────────────────────────
+document.querySelectorAll('.m-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.m-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode = btn.dataset.mode;
+    frameBuffer = [];
+    stabilityLabel=''; stabilityCount=0; stabilityConfs=[];
+    updateModeUI();
+  });
+});
+
+document.querySelectorAll('.e-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.e-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentEngine = btn.dataset.eng;
+  });
+});
+
+function updateModeUI(){
+  const badge = document.getElementById('cam-mode-badge');
+  const bwrap = document.getElementById('buffer-wrap');
+  if (currentMode==='word'){
+    badge.textContent='WORD · LSTM'; badge.className='cam-mode word';
+    bwrap.style.display='block';
+  } else if (currentMode==='static_word'){
+    badge.textContent='S-WORD · RF+CNN'; badge.className='cam-mode static_word';
+    bwrap.style.display='none';
+  }else if (currentMode==='alphabet'){
+    badge.textContent='ALPHA · RF+CNN'; badge.className='cam-mode alpha';
+    bwrap.style.display='none';
+  } else {
+    badge.textContent='NUM · RF+CNN'; badge.className='cam-mode num';
+    bwrap.style.display='none';
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// MEDIAPIPE RESULTS
+// ─────────────────────────────────────────────────────────────
+function onResults(results){
+  // Resize canvas
+  canvasEl.width  = videoEl.clientWidth;
+  canvasEl.height = videoEl.clientHeight;
+  ctx.save();
+  ctx.clearRect(0,0,canvasEl.width,canvasEl.height);
+
+  const numHands = (results.multiHandLandmarks||[]).length;
+
+  // Draw skeleton — blue=right, purple=left
+  if (results.multiHandLandmarks){
+    for (let i=0; i<results.multiHandLandmarks.length; i++){
+      const lm   = results.multiHandLandmarks[i];
+      const side = results.multiHandedness[i]?.label;
+      const col  = side==='Right' ? '#38bdf8' : '#a78bfa';
+      const dot  = side==='Right' ? '#34d399' : '#f9a8d4';
+      drawConnectors(ctx, lm, HAND_CONNECTIONS, {color:col, lineWidth:2.5});
+      drawLandmarks(ctx, lm, {color:dot, lineWidth:1, radius:3});
+    }
+  }
+  ctx.restore();
+
+  // FPS
+  fpsFrames++;
+  const now = Date.now();
+  if (now - fpsLast >= 1000){
+    fpsDisplay.textContent = `${fpsFrames} FPS`;
+    fpsFrames = 0; fpsLast = now;
+  }
+
+  // Build landmark vector
+  const flat = flattenLandmarks(results);
+  const hasHands = numHands > 0;
+
+  // Always push to frame buffer (for LSTM)
+  if (hasHands){
+    frameBuffer.push(Array.from(flat));
+    if (frameBuffer.length > FRAME_BUFFER_MAX) frameBuffer.shift();
+  } else {
+    // No hand — still push zeros so buffer keeps flowing
+    frameBuffer.push(new Array(N_FEAT).fill(0));
+    if (frameBuffer.length > FRAME_BUFFER_MAX) frameBuffer.shift();
+  }
+
+  // Update buffer UI
+  const bufLen = Math.min(frameBuffer.filter(f=>f.some(v=>v!==0)).length, KEYFRAMES);
+  bufferBar.style.width = `${bufLen/KEYFRAMES*100}%`;
+  bufferText.textContent = `${bufLen} / ${KEYFRAMES}`;
+
+  // Predict
+  const interval = currentMode==='word' ? PRED_INTERVAL_WORD : PRED_INTERVAL_STATIC;
+  if (now - lastPredTime > interval && !isProcessing){
+    lastPredTime = now;
+    if (currentMode==='word'){
+      runLSTMPrediction(numHands, flat);
+    } else {
+      runStaticPrediction(flat, numHands);
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// LSTM PREDICTION (word mode)
+// ─────────────────────────────────────────────────────────────
+async function runLSTMPrediction(numHands, latestFlat){
+  if (isProcessing) return;
+  // Need at least KEYFRAMES of real hand data
+  const realFrames = frameBuffer.filter(f => f.some(v=>v!==0));
+  if (realFrames.length < KEYFRAMES/2) return;  // not enough data yet
+
+  isProcessing = true;
+  const t0 = Date.now();
+  try {
+    const frames = frameBuffer.slice(-KEYFRAMES);
+    const r = await fetch(BACKEND+'/predict_sequence',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({frames, num_hands: numHands}),
+      signal: AbortSignal.timeout(800)
+    });
+    if (!r.ok){ isProcessing=false; return; }
+    const pred = await r.json();
+    const latency = Date.now()-t0;
+    latencyVal.textContent = `${latency}ms`;
+    handleWordPrediction(pred, numHands);
+  } catch { /* backend offline - silent */ }
+  isProcessing = false;
+}
+
+// ─────────────────────────────────────────────────────────────
+// STATIC PREDICTION (alpha/num mode)
+// ─────────────────────────────────────────────────────────────
+async function runStaticPrediction(flat, numHands){
+  if (isProcessing) return;
+  if (flat.every(v=>v===0)) return;
+  isProcessing = true;
+  const t0 = Date.now();
+  try {
+    const r = await fetch(BACKEND+'/predict',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({landmarks: Array.from(flat), mode: currentMode, engine: currentEngine}),
+      signal: AbortSignal.timeout(500)
+    });
+    if (!r.ok){ isProcessing=false; return; }
+    const pred = await r.json();
+    const latency = Date.now()-t0;
+    latencyVal.textContent = `${latency}ms`;
+    handleStaticPrediction(pred, numHands);
+  } catch {}
+  isProcessing = false;
+}
+
+// ─────────────────────────────────────────────────────────────
+// HANDLE WORD PREDICTION (LSTM)
+// ─────────────────────────────────────────────────────────────
+function handleWordPrediction(pred, numHands){
+  const conf  = pred.confidence || 0;
+  const label = pred.label || '---';
+
+  // Update confidence UI always
+  updateConfUI(conf, pred.engine||'lstm');
+
+  if (label==='---' || conf < CONF_MIN_WORD){
+    stabilityLabel=''; stabilityCount=0; stabilityConfs=[];
+    resultChar.style.opacity='0.2'; resultChar.textContent='---';
+    updateStability(0);
+    return;
+  }
+
+  // Check hand requirements
+  const reqHands = handRequirements[label] || 1;
+  if (reqHands===2 && numHands<2){
+    stabilityLabel=''; stabilityCount=0; stabilityConfs=[];
+    return;
+  }
+
+  // Stability buffer
+  if (label === stabilityLabel){
+    stabilityCount++;
+    stabilityConfs.push(conf);
+  } else {
+    stabilityLabel = label;
+    stabilityCount = 1;
+    stabilityConfs = [conf];
+  }
+
+  updateStability(stabilityCount);
+
+  // Show pending
+  resultChar.textContent   = label;
+  resultChar.style.opacity = Math.min(0.3 + stabilityCount/STABILITY_NEEDED*0.7, 0.9).toFixed(2);
+
+  if (stabilityCount < STABILITY_NEEDED) return;
+
+  const avgConf = stabilityConfs.reduce((a,b)=>a+b,0)/stabilityConfs.length;
+  if (avgConf < CONF_SPEAK) return;
+
+  // ── CONFIRMED ────────────────────────────────────────────
+  resultChar.style.opacity='1';
+  document.getElementById('sign-display').classList.add('detected');
+  setTimeout(()=>document.getElementById('sign-display').classList.remove('detected'),600);
+
+  // Don't repeat same word consecutively
+  if (label === lastDetectedWord && Date.now()-lastDetectedTime < 2000){
+    stabilityLabel=''; stabilityCount=0; stabilityConfs=[];
+    return;
+  }
+
+  lastDetectedWord = label;
+  lastDetectedTime = Date.now();
+  stabilityLabel=''; stabilityCount=0; stabilityConfs=[];
+
+  commitWord(label, avgConf, pred.engine||'lstm');
+}
+
+// ─────────────────────────────────────────────────────────────
+// HANDLE STATIC PREDICTION (RF/CNN)
+// ─────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// HANDLE STATIC PREDICTION (RF/CNN)
+// ─────────────────────────────────────────────────────────────
+function handleStaticPrediction(pred, numHands){
+  // 1. FLICKER PROTECTION: If we are building stability for a 2-hand sign, 
+  // and a hand briefly disappears, ignore the frame instead of resetting!
+  if (stabilityLabel) {
+    const trackingReq = handRequirements[stabilityLabel] || 1;
+    if (trackingReq === 2 && numHands < 2) {
+      // FIX: Degrade stability instead of waiting forever
+      stabilityCount--; 
+      if (stabilityCount > 0) return; 
+      
+      // If count hits 0, the hand is truly gone. Break the trap!
+      stabilityLabel = '';
+      stabilityConfs = [];
+    }
+  }
+
+  const conf  = pred.confidence || 0;
+  const label = pred.label || '---';
+
+  updateConfUI(conf, pred.engine||'rf');
+
+  if (label==='---' || conf < CONF_MIN_STATIC){
+    stabilityLabel=''; stabilityCount=0; stabilityConfs=[];
+    resultChar.style.opacity='0.2'; resultChar.textContent='---';
+    updateStability(0);
+    return;
+  }
+
+  // 2. Prevent a new 2-hand sign from starting if only 1 hand is visible
+  // 2. STRICT HAND FILTERING
+  const reqHands = handRequirements[label] || 1;
+  
+  // Rule A: If sign needs 2 hands, but only 1 is visible -> Ignore
+  if (reqHands === 2 && numHands < 2) {
+    stabilityLabel=''; stabilityCount=0; stabilityConfs=[];
+    return;
+  }
+  
+  // Rule B: If sign needs 1 hand, but 2 are visible -> Ignore 
+  // (This instantly stops "Good" from overriding "Love"!)
+  if (reqHands === 1 && numHands === 2) {
+    stabilityLabel=''; stabilityCount=0; stabilityConfs=[];
+    return;
+  }
+  if (label === stabilityLabel){
+    stabilityCount++;
+    stabilityConfs.push(conf);
+  } else {
+    stabilityLabel=label; stabilityCount=1; stabilityConfs=[conf];
+  }
+
+  updateStability(stabilityCount);
+  resultChar.textContent   = label;
+  resultChar.style.opacity = Math.min(0.2 + stabilityCount/STABILITY_NEEDED_STATIC*0.8, 0.9).toFixed(2);
+
+  if (stabilityCount < STABILITY_NEEDED_STATIC) return;
+  const avgConf = stabilityConfs.reduce((a,b)=>a+b,0)/stabilityConfs.length;
+  if (avgConf < CONF_SPEAK) return;
+
+  resultChar.style.opacity = '1';
+  if (label === lastDetectedWord && Date.now()-lastDetectedTime < 1500){
+    stabilityLabel=''; stabilityCount=0; stabilityConfs=[];
+    return;
+  }
+  lastDetectedWord=label; lastDetectedTime=Date.now();
+  stabilityLabel=''; stabilityCount=0; stabilityConfs=[];
+  commitWord(label, avgConf, pred.engine||'rf');
+}
+
+// ─────────────────────────────────────────────────────────────
+// COMMIT WORD — add to sentence, speak, log
+// ─────────────────────────────────────────────────────────────
+async function commitWord(word, conf, engine){
+  const lang       = langSelect.value;
+  const translated = await getTranslation(word, lang);
+  const isEn       = lang==='en-US'||lang==='en-GB';
+
+  // Update sign display
+  resultOrig.textContent = word;
+  resultChar.textContent = word;
+  if (!isEn && translated !== word){
+    resultTr.textContent  = translated;
+    resultLang.textContent= `[ ${getLangName(lang)} ]`;
+  } else {
+    resultTr.textContent=''; resultLang.textContent='';
+  }
+
+  // Speak word
+  speak(isEn ? word : translated, lang);
+
+  // Add to sentence
+  await addWordToSentence(word);
+  resetPauseTimer();
+
+  // Update stats
+  totalDetections++;
+  confSum += conf;
+  document.getElementById('stat-total').textContent = totalDetections;
+  document.getElementById('stat-conf').textContent  = `${Math.round(confSum/totalDetections*100)}%`;
+
+  // Add to history
+  addHistory(word, conf, engine);
+}
+
+// ─────────────────────────────────────────────────────────────
+// UI HELPERS
+// ─────────────────────────────────────────────────────────────
+function updateConfUI(conf, engine){
+  const pct = Math.round(conf*100);
+  confBar.style.width      = `${pct}%`;
+  confBar.style.background = pct>85?'var(--green)':pct>65?'var(--yellow)':'var(--red)';
+  confVal.textContent      = `${pct}%`;
+  engineVal.textContent    = engine.toUpperCase();
+}
+
+function updateStability(count){
+  for (let i=0;i<5;i++){
+    const d = document.getElementById(`stab${i}`);
+    const max = currentMode==='word' ? STABILITY_NEEDED : STABILITY_NEEDED_STATIC;
+    d.classList.toggle('active', i < count && count <= max);
+  }
+}
+
+function addHistory(word, conf, engine){
+  const list = document.getElementById('history-list');
+  const div  = document.createElement('div');
+  div.className = 'hist-item';
+  div.innerHTML = `
+    <span class="hist-word">${word}</span>
+    <span class="hist-conf">${Math.round(conf*100)}%</span>
+    <span class="hist-eng">${engine.toUpperCase()}</span>
+    <span class="hist-time">${new Date().toLocaleTimeString()}</span>`;
+  list.insertBefore(div, list.firstChild);
+  while (list.children.length > 15) list.removeChild(list.lastChild);
+}
+
+// ─────────────────────────────────────────────────────────────
+// MEDIAPIPE SETUP
+// ─────────────────────────────────────────────────────────────
+const hands = new Hands({locateFile: f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+hands.setOptions({
+  maxNumHands: 2,
+  modelComplexity: 1,
+  minDetectionConfidence: 0.65,
+  minTrackingConfidence: 0.55
+});
+hands.onResults(onResults);
+
+const camera = new Camera(videoEl, {
+  onFrame: async()=>{ if(isCameraOn) await hands.send({image:videoEl}); },
+  width:640, height:480
+});
+
+// ─────────────────────────────────────────────────────────────
+// CAMERA CONTROL
+// ─────────────────────────────────────────────────────────────
+const visionBtn = document.getElementById('vision-btn');
+visionBtn.addEventListener('click',()=>{
+  if (!isCameraOn){
+    isCameraOn = true;
+    visionBtn.className='vision-btn stop';
+    visionBtn.innerHTML='<span class="material-icons-round">stop_circle</span> TERMINATE VISION';
+    frameBuffer=[];
+    camera.start()
+      .then(()=>checkBackend())
+      .catch(e=>{ console.error(e); isCameraOn=false; resetVisionBtn(); });
+  } else {
+    isCameraOn=false;
+    const stream=videoEl.srcObject;
+    if(stream) stream.getTracks().forEach(t=>t.stop());
+    videoEl.srcObject=null;
+    ctx.clearRect(0,0,canvasEl.width,canvasEl.height);
+    resetVisionBtn();
+  }
+});
+
+function resetVisionBtn(){
+  visionBtn.className='vision-btn start';
+  visionBtn.innerHTML='<span class="material-icons-round">play_circle</span> INITIALIZE VISION';
+}
+
+// Init
+updateModeUI();
+updatePauseIndicator(0);
+checkBackend();
+</script>
+</body>
+</html>

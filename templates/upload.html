@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ISL Dataset Tester</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+<style>
+:root{
+  --bg:#020818;--surface:rgba(6,18,50,0.6);--border:rgba(56,189,248,0.2);
+  --accent:#0ea5e9;--neon:#38bdf8;--green:#34d399;--red:#f43f5e;
+  --purple:#a78bfa;--text:#e2e8f0;--dim:#64748b;
+  --font-h:'Orbitron',monospace;--font-b:'Rajdhani',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-b);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;z-index:-1;
+  background:radial-gradient(circle at 50% 30%, rgba(14,165,233,0.1), transparent 60%),
+             radial-gradient(circle at 80% 80%, rgba(167,139,250,0.05), transparent 50%), #020818;}
+
+.navbar{padding:1rem 2rem;background:rgba(2,8,24,0.8);backdrop-filter:blur(15px);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.brand{font-family:var(--font-h);font-size:1.2rem;letter-spacing:3px;color:var(--purple);display:flex;align-items:center;gap:10px;}
+.brand span{color:#fff;}
+.nav-btn{background:linear-gradient(135deg,#34d399,#059669);color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-family:var(--font-h);font-size:0.8rem;letter-spacing:1.5px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 15px rgba(52,211,153,0.3);transition:0.3s;}
+.nav-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(52,211,153,0.5);}
+
+.main{max-width:700px;margin:3rem auto;padding:0 1.5rem;display:flex;flex-direction:column;gap:1.5rem;}
+.card{background:var(--surface);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:20px;padding:2.5rem;box-shadow:0 10px 30px rgba(0,0,0,0.5);}
+.section-title{font-family:var(--font-h);font-size:1rem;letter-spacing:4px;color:var(--neon);display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:2rem;text-align:center;}
+
+.upload-box{border:2px dashed var(--dim);border-radius:16px;padding:3rem 2rem;text-align:center;cursor:pointer;transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);background:rgba(0,0,0,0.4);display:block;margin-bottom:1.5rem;}
+.upload-box:hover{border-color:var(--neon);background:rgba(56,189,248,0.05);box-shadow:0 0 20px rgba(56,189,248,0.15);}
+.upload-box .icon{font-size:50px;color:var(--dim);margin-bottom:15px;transition:0.3s;}
+.upload-box:hover .icon{color:var(--neon);transform:translateY(-5px);}
+input[type="file"]{display:none;}
+
+select{width:100%;padding:14px;margin-bottom:1.5rem;background:rgba(0,0,0,0.6);color:#fff;border:1px solid var(--border);border-radius:12px;font-family:var(--font-b);font-size:1.1rem;outline:none;cursor:pointer;transition:0.3s;}
+select:focus{border-color:var(--neon);box-shadow:0 0 10px rgba(56,189,248,0.2);}
+
+.preview-wrap{width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--border);position:relative;display:none;margin-bottom:1.5rem;box-shadow:inset 0 0 20px rgba(0,0,0,0.8);}
+.preview-wrap img, .preview-wrap video, .preview-wrap canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
+.preview-wrap canvas{z-index:5;}
+
+.btn{width:100%;padding:18px;border-radius:14px;border:none;font-family:var(--font-h);font-size:0.9rem;letter-spacing:3px;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#a78bfa);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;transition:0.3s;font-weight:700;}
+.btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 25px rgba(167,139,250,0.4);}
+.btn:disabled{background:#1e293b;color:var(--dim);cursor:not-allowed;transform:none;box-shadow:none;}
+
+.result-box{background:linear-gradient(135deg, rgba(52,211,153,0.1), rgba(0,0,0,0.6));border:1px solid var(--green);border-radius:16px;padding:2rem;margin-top:2rem;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 0 20px rgba(52,211,153,0.15);animation:fadeIn 0.5s ease;}
+@keyframes fadeIn {from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)}}
+.res-label{font-family:var(--font-h);font-size:0.7rem;letter-spacing:4px;color:var(--green);}
+.res-value{font-family:var(--font-h);font-size:4rem;color:#fff;font-weight:900;text-shadow:0 0 20px rgba(255,255,255,0.3);line-height:1;}
+.res-conf{font-size:1rem;color:var(--dim);font-family:var(--font-h);letter-spacing:2px;background:rgba(0,0,0,0.5);padding:5px 15px;border-radius:20px;border:1px solid rgba(255,255,255,0.1);}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="brand"><span class="material-icons-round">science</span> ISL <span>FILE TESTER</span></div>
+  <a href="/" class="nav-btn"><span class="material-icons-round">videocam</span> LIVE WEBCAM</a>
+</nav>
+
+<div class="main">
+  <div class="card">
+    <div class="section-title"><span class="material-icons-round">query_stats</span> MEDIA ANALYSIS ENGINE</div>
+    
+    <label class="upload-box" id="drop-zone">
+      <span class="material-icons-round icon">cloud_upload</span><br>
+      <span style="font-family:var(--font-h);font-size:1rem;color:var(--text);letter-spacing:1px;">CLICK OR DRAG MEDIA HERE</span><br>
+      <span style="font-size:0.85rem;color:var(--dim);margin-top:8px;display:inline-block;">Accepts Images (Static) or Videos (Dynamic)</span>
+      <input type="file" id="file-input" accept="image/*,video/*">
+    </label>
+
+    <select id="mode-select">
+        <option value="alphabet">Predict as Alphabet</option>
+        <option value="number">Predict as Number</option>
+        <option value="static_word">Predict as Static Word</option>
+        <option value="word" disabled style="color:var(--dim)">Predict as Dynamic Word (Video)</option>
+    </select>
+
+    <div class="preview-wrap" id="preview-wrap">
+      <img id="preview-img" style="display:none">
+      <video id="preview-vid" controls style="display:none"></video>
+      <canvas id="preview-canvas"></canvas>
+    </div>
+
+    <button class="btn" id="process-btn" disabled>
+      <span class="material-icons-round">memory</span> EXECUTE NEURAL PREDICTION
+    </button>
+
+    <div class="result-box" id="result-box" style="display:none">
+      <div class="res-label">DETECTED SIGN</div>
+      <div class="res-value" id="res-val">---</div>
+      <div class="res-conf" id="res-conf">CONF: 0% | ENG: ---</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const BACKEND = 'http://127.0.0.1:5000';
+let currentMode = 'image'; 
+let frameBuffer = [];
+let isProcessingVideo = false;
+
+const fileInput = document.getElementById('file-input');
+const previewWrap = document.getElementById('preview-wrap');
+const previewImg = document.getElementById('preview-img');
+const previewVid = document.getElementById('preview-vid');
+const canvas = document.getElementById('preview-canvas');
+const ctx = canvas.getContext('2d');
+const processBtn = document.getElementById('process-btn');
+const modeSelect = document.getElementById('mode-select');
+const resultBox = document.getElementById('result-box');
+
+const hands = new Hands({locateFile: f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+hands.setOptions({maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5});
+
+function flattenLandmarks(results){
+  const flat = new Float32Array(126).fill(0);
+  const h = results.multiHandLandmarks||[];
+  const s = results.multiHandedness||[];
+  for(let i=0; i<Math.min(h.length,2); i++){
+    const isRight = s[i]&&s[i].label==='Right';
+    const offset = isRight ? 63 : 0;
+    for(let j=0; j<21; j++){
+      flat[offset+j*3]=h[i][j].x; flat[offset+j*3+1]=h[i][j].y; flat[offset+j*3+2]=h[i][j].z;
+    }
+  }
+  return Array.from(flat);
+}
+
+hands.onResults((results) => {
+  ctx.save(); ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if(results.multiHandLandmarks){
+    for(let i=0; i<results.multiHandLandmarks.length; i++){
+      drawConnectors(ctx, results.multiHandLandmarks[i], HAND_CONNECTIONS, {color:'#38bdf8', lineWidth:3});
+      drawLandmarks(ctx, results.multiHandLandmarks[i], {color:'#34d399', lineWidth:1, radius:3});
+    }
+  }
+  ctx.restore();
+
+  const flat = flattenLandmarks(results);
+  
+  if (currentMode === 'image') {
+    sendPrediction(flat, '/predict', {landmarks: flat, mode: modeSelect.value, engine: 'auto'});
+  } else if (currentMode === 'video' && isProcessingVideo) {
+    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) frameBuffer.push(flat);
+  }
+});
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  
+  previewWrap.style.display = 'block';
+  resultBox.style.display = 'none';
+  processBtn.disabled = false;
+  processBtn.innerHTML = '<span class="material-icons-round">memory</span> EXECUTE NEURAL PREDICTION';
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  if(file.type.startsWith('image/')){
+    currentMode = 'image'; 
+    Array.from(modeSelect.options).forEach(opt => {
+        opt.disabled = opt.value === 'word';
+        opt.style.color = opt.value === 'word' ? 'var(--dim)' : '#fff';
+    });
+    if(modeSelect.value === 'word') modeSelect.value = 'alphabet';
+    
+    previewImg.style.display = 'block'; 
+    previewVid.style.display = 'none';
+    previewImg.src = URL.createObjectURL(file);
+  } 
+  else if(file.type.startsWith('video/')){
+    currentMode = 'video'; 
+    Array.from(modeSelect.options).forEach(opt => {
+        opt.disabled = opt.value !== 'word';
+        opt.style.color = opt.value !== 'word' ? 'var(--dim)' : '#fff';
+    });
+    modeSelect.value = 'word'; 
+    
+    previewImg.style.display = 'none'; 
+    previewVid.style.display = 'block';
+    previewVid.src = URL.createObjectURL(file);
+  }
+});
+
+processBtn.addEventListener('click', async () => {
+  processBtn.disabled = true;
+  processBtn.innerHTML = '<span class="material-icons-round">hourglass_empty</span> PROCESSING MEDIA...';
+  canvas.width = previewWrap.clientWidth; 
+  canvas.height = previewWrap.clientHeight;
+  resultBox.style.display = 'none';
+
+  if (currentMode === 'image') {
+    await hands.send({image: previewImg});
+  } else {
+    frameBuffer = []; 
+    isProcessingVideo = true; 
+    previewVid.play();
+    
+    const processVideoFrame = async () => {
+      if(previewVid.paused || previewVid.ended) {
+        isProcessingVideo = false;
+        sendPrediction(frameBuffer, '/predict_sequence', {frames: frameBuffer});
+        return;
+      }
+      await hands.send({image: previewVid});
+      requestAnimationFrame(processVideoFrame);
+    };
+    processVideoFrame();
+  }
+});
+
+async function sendPrediction(data, endpoint, payload) {
+  try {
+    const res = await fetch(BACKEND + endpoint, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+    const result = await res.json();
+    resultBox.style.display = 'flex';
+    document.getElementById('res-val').textContent = result.label || '---';
+    document.getElementById('res-conf').textContent = `CONF: ${Math.round((result.confidence||0) * 100)}% | ENG: ${(result.engine||'none').toUpperCase()}`;
+  } catch(e) { 
+    resultBox.style.display = 'flex';
+    document.getElementById('res-val').textContent = 'ERROR';
+    document.getElementById('res-conf').textContent = 'CONNECTION FAILED';
+  }
+  processBtn.disabled = false;
+  processBtn.innerHTML = '<span class="material-icons-round">memory</span> EXECUTE NEURAL PREDICTION';
+}
+</script>
+</body>
+</html>
